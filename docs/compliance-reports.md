@@ -58,7 +58,53 @@ Since 1.17.0 the report also shows the **Signed data**: the exact JSON the repor
 
 A report summarises the ledger; it does not contain the entries. Pair it with a signed [export](./exports.md) when the auditor needs to check the entries themselves.
 
-Chronicle does not ship a separate `verify-report` command. Verification is done by the recipient with standard tooling. Tested steps, including OpenSSL for Ed25519 and ECDSA P-256, are in [Produce a Compliance Report for an Auditor](./guide-compliance-report.md#what-the-auditor-can-verify).
+The auditor needs no Chronicle for this. Tested steps, including OpenSSL for Ed25519 and ECDSA P-256, are in [Produce a Compliance Report for an Auditor](./guide-compliance-report.md#what-the-auditor-can-verify).
+
+### Check a report before you send it
+
+Since 1.18.0, one command checks a report with the keys of your application:
+
+```bash
+php artisan chronicle:verify-report /path/to/report.html
+```
+
+| Check            | Passes when                                                                                |
+|------------------|--------------------------------------------------------------------------------------------|
+| Report hash      | The SHA-256 of the Signed data is the report hash                                          |
+| Values           | The values in the table are those of the Signed data                                       |
+| Signature        | The key with the report's algorithm and key id, from your key ring, verifies the signature |
+| Rest of the page | The rest of the file is as Chronicle wrote it, so nothing was added, removed or restyled   |
+
+The command exits non-zero when a check fails, and names a value that was changed:
+
+```
+✓ Report hash
+✗ Values: Entry count is 5821 on the page, 4821 in the signed data
+✓ Signature (ed25519, key chronicle-main)
+- Rest of the page: not checked, because of the failure above
+
+Verification failed.
+```
+
+- **Retired keys work** as long as their public key is still in the [key ring](./signing-and-keys.md).
+- **A file that another program saved again fails**, for example with other line endings. Generate the report again, or send the original file.
+- **A report from before 1.17.0 does not pass.** It has no Signed data, so only its signature can be checked, and the command says so. A newer report with its Signed data removed looks the same.
+- **A page of your own** works when your class extends `ComplianceReport` and is bound in the container in its place. Keep the table rows, the Signed data and the signature block as they are, and show nothing that can differ the next time, such as the name of the current user. After you change the layout, reports made before the change fail.
+- **The ledger is not read.** The command says that the report is unchanged and signed by you, not that its numbers are right. Use [`chronicle:verify`](./integrity-verification.md) for the ledger.
+
+To check a report from code, use `ReportVerifier`:
+
+```php
+use Chronicle\Reports\ReportCheckType;
+use Chronicle\Reports\ReportVerifier;
+
+$result = app(ReportVerifier::class)->verify('/path/to/report.html');
+
+$result->isValid();                                // false when any check failed or could not be done
+$result->check(ReportCheckType::Values)?->detail;  // "Entry count is 5821 on the page, 4821 in the signed data"
+```
+
+The detail can hold text from the file, so escape it before you show it.
 
 ## Signing
 

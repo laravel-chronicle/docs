@@ -35,7 +35,28 @@ Report hash: 8e12bd...
 Written to: /tmp/chronicle-report-q1.html
 ```
 
-## 3. Share the HTML file with the auditor
+## 3. Check the report before you send it
+
+Since 1.18.0:
+
+```bash
+php artisan chronicle:verify-report /tmp/chronicle-report-q1.html
+```
+
+```
+✓ Report hash
+✓ Values
+✓ Signature (ed25519, key chronicle-main)
+✓ Rest of the page
+
+Report verified.
+```
+
+It fails when the file was changed since it was generated, or when its key is not in your key ring. See [what it checks](./compliance-reports.md#check-a-report-before-you-send-it).
+
+## 4. Share the HTML file with the auditor
+
+Send the file as it is. Opening it in an editor and saving it again can change it.
 
 The file is self-contained: it embeds the entry count, chain head, reporting period, report hash, signature, algorithm, and key id. No database access is needed to read it.
 
