@@ -81,6 +81,25 @@ Schedule::command('chronicle:prune --older-than=365')->monthly();
 - Pruning does not re-hash the remaining chain. After pruning, the chain hash of the oldest surviving entry still references the deleted previous entry - full ledger verification will fail for the pruned region.
 - Pruning is appropriate for retention policy compliance, not for ledger cleanup while preserving chain integrity.
 
+## Verify a pruned ledger
+
+A plain `chronicle:verify` starts at the first entry, so on a pruned ledger it fails with `chain_hash_mismatch` at the oldest entry that is left. Use one of these:
+
+```bash
+# From a checkpoint whose last entry is still there
+php artisan chronicle:verify --from-checkpoint=<id>
+
+# On a schedule
+php artisan chronicle:verify --resume
+```
+
+After a failed run, `--resume` verifies everything that is left of the ledger and says from which sequence entries are gone. When that passes, the next `--resume` continues from the newest checkpoint as usual. New in v1.18.
+
+- It needs a checkpoint whose last entry is still there. Without one there is no signature to verify against, and the run fails.
+- Only entries missing at the front count as pruned. Entries under a [legal hold](./gdpr-erasure.md) may be left between them. An entry missing anywhere else is a failure.
+- The oldest entry that is left cannot be tied to the one before it. Its own hash is checked, and the entries after it.
+- Pruning leaves no record in the ledger. Chronicle cannot tell entries you pruned from entries someone else deleted at the front. Compare the sequence in the message with what you pruned.
+
 ## See also
 
 - [Checkpoints](./checkpoints.md) - creating signed anchors before pruning

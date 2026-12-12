@@ -269,6 +269,8 @@ php artisan chronicle:verify
 
 In earlier versions, a checkpoint created while `chronicle:verify` was running could make the next `--resume` skip entries for good. That is fixed, but a resume point you already have may lie past such entries. One full run checks them.
 
+On a [pruned ledger](./pruning.md#verify-a-pruned-ledger) that run fails at the first entry that is left, as the entries before it are gone. Run `chronicle:verify --resume` right after it: it then verifies everything that is left.
+
 ### 3. PostgreSQL ledgers outside the `public` schema
 
 The lock that keeps writes in order now includes the schema, so ledgers in different schemas of one database no longer wait for each other. Stop the workers of the old version before you start the new one. While both are writing, an entry can lose the race, and with the `queued` driver it then lands in `failed_jobs`. A ledger in `public` is not affected.
