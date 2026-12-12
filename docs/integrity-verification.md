@@ -76,6 +76,8 @@ Run live verification:
 - before or after creating formal exports
 - during incident response if tampering is suspected
 
+Every verification fires an event when it passes or fails (v1.18), so you can alert on a failure. See [Verification events](./events.md#verification-events-v118).
+
 ## Interpreting a failure
 
 When verification fails, the reported entry id is where Chronicle first detects broken integrity. The actual root cause may be that entry or an earlier out-of-band change that cascaded into later chain failures.
