@@ -76,7 +76,7 @@ They are stored in the metadata of `auth.failed` and `auth.lockout` entries:
 {"guard": "web", "identifiers": {"email": "someone@example.com"}}
 ```
 
-Only text and numbers are kept, up to 255 characters. A field with `password`, `secret` or `token` in its name is refused.
+Only text and numbers are kept, up to 255 characters. A field whose name says it holds a secret, such as `password`, `passcode`, `api_token`, `pin` or `otp`, is refused.
 
 :::caution Personal data
 An entry cannot be edited or removed on its own later, so decide first whether you need this.
@@ -101,6 +101,8 @@ There is one exception. When the error also undid a transaction your application
 - **`OnlyAuthenticatedUsersPolicy` refuses every entry made while nobody is signed in.** With it on, failed logins and lockouts are not recorded, and neither is a password reset or registration by a guest. It looks at your default guard, so a login on another guard is refused too.
 - **`RateLimitPolicy` counts per actor**, and all guests are one actor. Under an attack it drops failed logins above the limit.
 - **Remember-me sign-ins** are recorded as `auth.login` with `remember` set to `true`.
+- **A wrong two-factor code in Fortify is not a `Failed` event.** Fortify fires its own `Laravel\Fortify\Events\TwoFactorAuthenticationFailed`, with the account in `$user`, and Chronicle does not record it. Listen for it and [record an entry](./recording-entries.md) yourself.
+- **A stream resolver runs for these entries too.** Nobody is signed in on a failed login or a lockout, so a resolver that reads `auth()->user()->tenant_id` fails, and the entry is reported instead of recorded. Use `auth()->user()?->tenant_id` and return `null` for the default stream.
 - **API tokens** (Sanctum, Passport) don't fire these events, so requests with a token are not recorded.
 - **Laravel fires these events, or your starter kit does.** With your own controllers, check that they dispatch `Registered`, `PasswordReset` and `Lockout`.
 
