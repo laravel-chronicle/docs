@@ -25,6 +25,7 @@ php artisan chronicle:prune --older-than=90 --dry-run
 |------------------|--------------------------------------------------------------------------------|
 | `--older-than=N` | Delete entries with `created_at` older than N days from now                    |
 | `--before=Y-m-d` | Delete entries with `created_at` before the given date (ISO 8601 accepted too) |
+| `--stream=NAME`  | Prune this [stream](./streams.md) only; by default all are pruned (v1.18)      |
 | `--dry-run`      | Print a count of what would be deleted; do not delete                          |
 | `--force`        | Delete entries even if they are anchored by a checkpoint                       |
 

@@ -22,6 +22,12 @@ Chronicle will:
 4. build and write `manifest.json`
 5. sign the dataset hash and write `signature.json`
 
+To export one [stream](./streams.md) instead of the `default` one (v1.18):
+
+```bash
+php artisan chronicle:export /absolute/path/to/export-dir --stream=tenant:12
+```
+
 ## Output files
 
 An export directory contains:
@@ -38,7 +44,7 @@ Chronicle exports are designed to be:
 - streamable
 - verifiable outside the source system
 
-Entries are exported in a stable order using `created_at` and `id`.
+Entries are exported in the order of the chain, by `sequence`.
 
 ## Verifying an export
 

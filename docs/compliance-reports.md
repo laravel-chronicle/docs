@@ -20,12 +20,13 @@ The command writes a single HTML file to the given path. The path is required.
 
 ## Options
 
-| Option    | Description                                       |
-|-----------|---------------------------------------------------|
-| `--from=` | Start of the reporting period (Y-m-d or ISO 8601) |
-| `--to=`   | End of the reporting period (Y-m-d or ISO 8601)   |
+| Option      | Description                                                                       |
+|-------------|-----------------------------------------------------------------------------------|
+| `--from=`   | Start of the reporting period (Y-m-d or ISO 8601)                                 |
+| `--to=`     | End of the reporting period (Y-m-d or ISO 8601)                                   |
+| `--stream=` | The [stream](./streams.md) to report on, `default` when omitted (since 1.18.0)    |
 
-Both options are optional. Omitting them includes all entries.
+All options are optional. Without `--from` and `--to` the report covers all entries of the stream. The report of a stream other than `default` names it, in the signed data too.
 
 ## Report contents
 

@@ -35,6 +35,14 @@ For the first entry, Chronicle uses:
 previous_chain_hash = "0"
 ```
 
+Since v1.18 a ledger can hold several chains, called [streams](./streams.md). The rule above is for the `default` stream. The first entry of any other stream uses:
+
+```text
+previous_chain_hash = SHA256("chronicle:stream:" + stream_name)
+```
+
+as a lowercase hex string. The stream name is also in the canonical payload of each of its entries, as `stream`. Entries of the `default` stream have no such key.
+
 ## Why canonicalization matters
 
 Without canonicalization, payloads with the same meaning but different key ordering could hash differently.

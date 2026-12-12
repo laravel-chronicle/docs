@@ -40,7 +40,8 @@ Chronicle verifies the export in layers:
 5. Each entry's chain hash matches the previous chain state
 6. Entry count and first/last entry boundaries match the manifest
 7. The computed dataset hash matches `manifest.json`
-8. The signature validates against the dataset hash
+8. Every entry belongs to the stream the manifest names (v1.18)
+9. The signature validates against the dataset hash, the entry count and boundaries, and the chain head
 
 ## File roles
 
@@ -48,10 +49,7 @@ Chronicle verifies the export in layers:
 
 This is the exported ledger stream. Each line contains one entry in export order.
 
-Chronicle exports entries ordered by:
-
-1. `created_at`
-2. `id`
+Entries are in the order of the chain, by `sequence`.
 
 The verifier recomputes the dataset hash from the raw NDJSON bytes and also walks the chain hash across the exported entries.
 
@@ -60,6 +58,7 @@ The verifier recomputes the dataset hash from the raw NDJSON bytes and also walk
 The manifest records export-level metadata:
 
 - `version`
+- `stream` (v1.18)
 - `generated_at`
 - `entry_count`
 - `first_entry_id`
@@ -78,7 +77,7 @@ The signature file stores the detached signature and related metadata:
 - `algorithm`
 - `key_id`
 
-Chronicle signs the manifest's `dataset_hash`, not the entire manifest blob.
+Chronicle signs a fixed set of manifest fields, not the entire manifest blob. See [Export Format](./export-format.md#signaturejson).
 
 ## Failure modes
 
@@ -102,6 +101,7 @@ The verifier returns specific machine-readable failure reasons. Common ones incl
 - `last_entry_mismatch`
 - `chain_head_mismatch`
 - `dataset_hash_mismatch`
+- `stream_mismatch`
 - `signature_invalid`
 
 These failure codes are useful if you want to wrap Chronicle verification inside CI, operational checks, or downstream audit tooling.
@@ -113,11 +113,11 @@ If you are building an external verifier, the expected flow is:
 1. Read `manifest.json` and `signature.json`
 2. Validate their structure
 3. Read `entries.ndjson` line by line
-4. Recompute the chain from an initial previous chain value of `"0"`
+4. Recompute the chain from an initial previous chain value of `"0"`, or the [value for its stream](./export-format.md#streams)
 5. Track the first entry id, last entry id, and entry count
 6. Recompute the SHA-256 hash of the raw `entries.ndjson` file
 7. Compare all computed values with the manifest
-8. Verify the detached signature against `dataset_hash`
+8. Rebuild the [signed JSON](./export-format.md#signaturejson) from the manifest and verify the detached signature against it
 
 Chronicle's default signing provider uses Ed25519.
 

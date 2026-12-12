@@ -32,6 +32,10 @@ The **Verify segment** bulk action reduces the selected rows to a `[min, max]` s
 
 Chain and segment verifies covering more than `verification.queue_threshold` entries (default 1000) are dispatched to the queue and notify you on completion.
 
+:::warning Only the `default` stream is verified
+The plugin does not support [streams](./streams.md) yet. *Verify chain* and *Verify segment* check the `default` stream, whichever rows you select, so a passed check says nothing about entries of other streams. Use `php artisan chronicle:verify --all-streams` for those.
+:::
+
 ## Status badges and the health widget
 
 Results are written to a plugin-owned, DB-backed store and surfaced as badges - `Verified` / `Failed` / `Unverified` / `Stale` (stale once newer entries are appended) - with a tooltip showing the last-verified time and decoded failure. Badge rendering is primed in a single query, so it stays N+1-free at volume.

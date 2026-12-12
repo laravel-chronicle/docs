@@ -42,6 +42,7 @@ The index view accepts these query parameters:
 | Parameter      | Description                               |
 |----------------|-------------------------------------------|
 | `action`       | Filter by exact action string             |
+| `stream`       | Filter by [stream](./streams.md) (v1.18)  |
 | `actor_id`     | Filter by actor id                        |
 | `subject_type` | Filter by subject type                    |
 | `subject_id`   | Filter by subject id                      |
@@ -67,6 +68,8 @@ use Illuminate\Support\Facades\Gate;
 
 Gate::define('view-chronicle', fn ($user) => $user->isAdmin());
 ```
+
+The interface shows the entries of all [streams](./streams.md). Don't open it to your tenants.
 
 To allow any authenticated user, change the middleware to `['web', 'auth']`.
 

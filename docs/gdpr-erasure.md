@@ -97,6 +97,10 @@ While a hold is active:
 - `chronicle:prune` **excludes** the subject's entries (not overridable by
   `--force` - a litigation hold is absolute). See [Pruning & Retention](./pruning.md).
 
+Since v1.18 a hold can be limited to one [stream](./streams.md) with `--stream=`.
+Pruning then spares the subject in that stream only. Erasure is refused while any
+hold is active, whatever its stream, because it affects all of them.
+
 Legal holds are stored in the `chronicle_legal_holds` table - see
 [Data Model](./data-model.md).
 

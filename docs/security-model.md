@@ -125,7 +125,7 @@ Each rotation should be preceded by a checkpoint - a signed anchor created under
 php artisan chronicle:key:rotate <newKeyId>
 ```
 
-`chronicle:key:rotate` always creates this boundary checkpoint automatically before printing the activation instruction.
+`chronicle:key:rotate` always creates this boundary checkpoint automatically before printing the activation instruction. It covers the `default` [stream](./streams.md#rotate-signing-keys) only. With other streams, run `chronicle:checkpoint --all-streams` first.
 
 ## Rotation does not retroactively invalidate prior signatures
 

@@ -20,6 +20,8 @@ Core entry columns:
 - `payload_hash`: SHA-256 of the canonical payload
 - `chain_hash`: SHA-256 of the previous chain head plus payload hash
 - `checkpoint_id`: optional checkpoint foreign key
+- `sequence`: position of the entry in its stream, starting at 1
+- `stream`: the [stream](./streams.md) the entry belongs to, `default` unless another was named (v1.18)
 - `metadata`: optional JSON metadata
 - `context`: optional JSON execution context
 - `tags`: optional JSON array of tags
@@ -72,6 +74,7 @@ The `chronicle_checkpoints` table stores:
 - `signature`
 - `algorithm`
 - `key_id`
+- `stream` (v1.18)
 - `metadata`
 - `created_at`
 
@@ -120,10 +123,15 @@ erasure and pruning of a subject:
 - `placed_by` - nullable
 - `placed_at`
 - `released_at` - nullable; a hold is **active** while this is null
+- `stream` - nullable; limits the hold to one [stream](./streams.md), null covers all of them (v1.18)
 
 An indexed `(subject_type, subject_id)` lookup backs the hold check. While an
 active hold exists, `chronicle:subject:erase` refuses the subject (unless
 `--force`, which is audited) and `chronicle:prune` excludes its entries.
+
+## Streams (v1.18)
+
+The `chronicle_streams` table has one row per [stream](./streams.md), added by the first entry of the stream. `Chronicle::streams()` and `--all-streams` read it. A row stays after all entries of its stream were pruned.
 
 ## Integrity rules
 
@@ -131,7 +139,8 @@ Chronicle’s core integrity invariants are:
 
 - `payload_hash = SHA256(canonical(payload))`
 - `chain_hash = SHA256(previous_chain_hash + payload_hash)`
-- the first entry uses `"0"` as the previous chain value
+- the first entry of the `default` stream uses `"0"` as the previous chain value, see [Hashing](./hashing.md#chain-hash) for other streams
+- `sequence` is unique within a stream
 
 If any persisted entry changes, one or both of these checks fail.
 
@@ -155,5 +164,7 @@ Chronicle’s migrations add indexes for:
 - `(subject_type, subject_id)`
 - `correlation_id`
 - `created_at`
+- `(stream, sequence)`, unique
+- `(stream, created_at)`
 
 For PostgreSQL-specific tag indexing, see [Performance & Indexing](./performance-and-indexing.md).

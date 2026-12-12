@@ -17,6 +17,7 @@ Each checkpoint records:
 - `key_id`
 - `metadata`
 - `created_at`
+- `stream` *(v1.18 - the [stream](./streams.md) it belongs to)*
 - `head_id`, `entry_count`, `previous_checkpoint_id` *(v1.11 - make the checkpoint chain walkable for [scalable verification](./scalable-verification.md))*
 
 ## Why checkpoints exist
@@ -44,6 +45,7 @@ Chronicle will:
 
 - you cannot create a checkpoint for an empty ledger
 - the default payload being signed is the current `chain_hash`
+- a checkpoint covers one [stream](./streams.md), the `default` one unless you pass `--stream=` or `--all-streams` (v1.18)
 - checkpoint creation runs inside the configured Chronicle database connection
 
 ## Verifying checkpoints

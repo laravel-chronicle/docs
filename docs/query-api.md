@@ -110,6 +110,19 @@ $entries = Entry::query()
     ->get();
 ```
 
+## `inStream(string $stream)`
+
+Filters entries by [stream](./streams.md). Without it, a query covers all streams. New in v1.18.
+
+```php
+$entries = Entry::query()
+    ->inStream('tenant:12')
+    ->latestFirst()
+    ->get();
+```
+
+It is not related to `stream()` below, which reads results lazily.
+
 ## `latestFirst()`
 
 Orders results by `created_at` descending.

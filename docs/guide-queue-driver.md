@@ -47,7 +47,7 @@ autorestart=true
 
 Since v1.14 the `queued` driver works on SQS FIFO queues. Chronicle dispatches every entry under one message group, and SQS keeps at most one message per group in flight, so entries are persisted in dispatch order however many workers are running.
 
-The trade-off is throughput: one message group means one entry in flight at a time, so extra workers add no parallelism to the Chronicle queue.
+The trade-off is throughput: one message group means one entry in flight at a time, so extra workers add no parallelism to the Chronicle queue. Since v1.18 each [stream](./streams.md) has its own message group, so several workers can persist different streams at the same time.
 
 On [Laravel Cloud](https://laravel.com/cloud/docs/queues), add a managed queue and choose the **FIFO** queue type. Laravel Cloud appends `.fifo` to the name, so a FIFO queue named `chronicle` is dispatched to as `chronicle.fifo`:
 

@@ -161,6 +161,12 @@ $seeded->lastCheckpointId; // ?string
 
 Because it runs the genuine hashing and signing path (inside a single transaction, with periodic signed checkpoints), the seeded ledger passes both `IntegrityVerifier::verify()` and `CheckpointChainVerifier::verify()` - so read-path and verification tests run against realistic, verifiable data. It ships under the `Testing` namespace with no effect on production code.
 
+Seed a [stream](./streams.md) other than `default` with `->stream()` (v1.18):
+
+```php
+LedgerSeeder::make()->stream('tenant:12')->count(100)->checkpointEvery(50)->seed();
+```
+
 ## See also
 
 - [Recording Entries](./recording-entries.md) - the builder API
