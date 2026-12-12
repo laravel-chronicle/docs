@@ -112,7 +112,7 @@ php artisan chronicle:stats --by-stream
 :::warning Add `--all-streams` to your scheduled commands
 Without it, `chronicle:verify` checks only the `default` stream. It prints a note that other streams exist, but it passes when the `default` stream is fine.
 
-It fails when it would check nothing: when every entry is in other streams, or when the stream you name does not exist.
+It fails when it would check nothing: when every entry is in other streams, or when the stream you name does not exist. `chronicle:export` and `chronicle:report` fail in the same cases, and write nothing.
 :::
 
 ## In code

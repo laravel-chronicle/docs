@@ -74,7 +74,7 @@ Exports the full ledger (the `default` [stream](./streams.md)) to the given dire
 | `path`            | Directory where `entries.ndjson`, `manifest.json`, and `signature.json` will be written |
 | `--stream=<name>` | Export this stream instead of the `default` one. New in v1.18                           |
 
-The directory is created if it does not exist. See [Exports](./exports.md) for output format details.
+The directory is created if it does not exist. The command fails and writes nothing when the stream does not exist, or when the `default` stream has no entries and other streams exist. See [Exports](./exports.md) for output format details.
 
 ---
 
@@ -188,6 +188,8 @@ Generates a signed HTML compliance report.
 | `--from=`       | Start of reporting period (Y-m-d or ISO 8601)                                    |
 | `--to=`         | End of reporting period (Y-m-d or ISO 8601)                                      |
 | `--stream=`     | Report on this [stream](./streams.md) instead of the `default` one. New in v1.18 |
+
+The command fails and writes nothing when the stream does not exist, or when the `default` stream has no entries and other streams exist.
 
 See [Compliance Reports](./compliance-reports.md) for full details.
 
