@@ -106,6 +106,8 @@ Verifies ledger integrity. With no flags it verifies the full ledger from genesi
 
 The incremental modes require checkpoints backfilled with the v1.11 range columns; until then they fall back to a full verify with a warning.
 
+The command fails when it would verify nothing: when `--stream=` names a stream that does not exist, or when the `default` stream has no entries and other streams exist. A ledger with no entries at all passes.
+
 ---
 
 ## `chronicle:verify-export`
@@ -244,8 +246,9 @@ The command refuses with an actionable error if:
 - `newKeyId` is already the active key
 - `newKeyId` has no `private_key` or `key_arn` (verify-only)
 - The ledger is empty (nothing to checkpoint)
+- A boundary checkpoint could not be created
 
-The boundary checkpoint covers the `default` [stream](./streams.md#rotate-signing-keys) only. With other streams, run `chronicle:checkpoint --all-streams` first.
+Since v1.18 it creates a boundary checkpoint in every [stream](./streams.md#rotate-signing-keys) that has entries.
 
 See [Signing & Keys](./signing-and-keys.md) for the full rotation workflow.
 

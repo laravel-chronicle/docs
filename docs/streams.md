@@ -110,9 +110,9 @@ php artisan chronicle:stats --by-stream
 ```
 
 :::warning Add `--all-streams` to your scheduled commands
-Without it, `chronicle:verify` checks only the `default` stream. It prints a note that other streams exist, but it passes, even when every entry is in another stream and it checked none.
+Without it, `chronicle:verify` checks only the `default` stream. It prints a note that other streams exist, but it passes when the `default` stream is fine.
 
-A misspelled `--stream=` passes too, with `Entries checked: 0`.
+It fails when it would check nothing: when every entry is in other streams, or when the stream you name does not exist.
 :::
 
 ## In code
@@ -159,14 +159,7 @@ Chronicle::lastVerification('tenant:12');                         // the latest 
 
 ## Rotate signing keys
 
-`chronicle:key:rotate` creates its boundary checkpoint in the `default` stream only. Create one in every stream first, while the old key is still active:
-
-```bash
-php artisan chronicle:checkpoint --all-streams
-php artisan chronicle:key:rotate my-key-2026
-```
-
-If your `default` stream has no entries, `chronicle:key:rotate` stops with `Cannot create checkpoint: ledger is empty`. Run the first command, then change `CHRONICLE_ACTIVE_KEY` yourself. See [Rotate Signing Keys](./guide-rotate-signing-keys.md).
+`chronicle:key:rotate` creates its boundary checkpoint in every stream that has entries. If one of them fails, it stops and does not hand over the new key. Run it again once the cause is fixed. See [Rotate Signing Keys](./guide-rotate-signing-keys.md).
 
 ## Prune one stream
 

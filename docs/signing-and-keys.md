@@ -112,7 +112,7 @@ This command validates that `my-key-2026` exists in the ring and has signing mat
 CHRONICLE_ACTIVE_KEY=my-key-2026
 ```
 
-If you use [streams](./streams.md#rotate-signing-keys), run `chronicle:checkpoint --all-streams` before this command. It only covers the `default` stream.
+If you use [streams](./streams.md#rotate-signing-keys), it creates one in every stream, and the output lists them all.
 
 **3. Activate the new key**
 
