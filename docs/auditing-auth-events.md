@@ -83,20 +83,22 @@ An entry cannot be edited or removed on its own later, so decide first whether y
 
 - People sometimes type their password into the email field.
 - With [encryption](./crypto-shredding.md) on, entries are encrypted with the key of their subject. Entries about unknown accounts and lockouts all share the key of the guest, so you cannot erase one person's address alone.
+- [Erasing](./gdpr-erasure.md) a subject is final, the guest included: later entries about it are stored in clear text. Chronicle then leaves the typed fields out of them, but what your context resolvers add, such as the IP address, is readable.
 :::
 
 ## When an entry cannot be written
 
-Signing in does not depend on the ledger. When an entry cannot be written, for example because the audit database is down, the error goes to your exception handler and the request goes on. Nobody is locked out, but the event is missing from the ledger, so make sure someone sees these errors.
+Signing in does not depend on the ledger. When an entry cannot be written, for example because the audit database is down, an `AuthEventNotRecordedException` goes to your exception handler and the request goes on. It names the event, and the cause is its previous exception. Nobody is locked out, but the event is missing from the ledger, so make sure someone sees these errors.
 
 An entry refused by a validator or policy is reported the same way, and [`EntryRejected`](./events.md) fires.
 
-There is one exception. When a database deadlock undid a transaction your application opened, the error is thrown. The work of your transaction is gone too, and going on would hide that.
+There is one exception. When the error also undid a transaction your application opened, as after a deadlock or a lost connection, it is thrown. The work of your transaction is gone, and going on would hide that.
 
 ## Good to know
 
-- **Throttle your login route.** Every failed login is an entry, and Breeze and Fortify fire `Lockout` for every attempt they block, so an attack adds one entry per request. Chronicle does not drop any. The [`queued` driver](./guide-queue-driver.md) keeps the writes out of the request.
-- **`OnlyAuthenticatedUsersPolicy` refuses every entry made while nobody is signed in.** With it on, failed logins and lockouts are not recorded, and neither is a password reset or registration by a guest.
+- **Throttle your login route.** Every failed login is an entry, and Chronicle does not drop any, so an attack adds one per attempt. The [`queued` driver](./guide-queue-driver.md) keeps the writes out of the request.
+- **Check what your login does with blocked attempts.** Laravel's `throttle` middleware answers them without firing an event, so they are not recorded. Breeze fires `Lockout` for each one. Fortify does so only when `limiters.login` in `config/fortify.php` is `null`. The config it publishes uses the `throttle` middleware instead.
+- **`OnlyAuthenticatedUsersPolicy` refuses every entry made while nobody is signed in.** With it on, failed logins and lockouts are not recorded, and neither is a password reset or registration by a guest. It looks at your default guard, so a login on another guard is refused too.
 - **`RateLimitPolicy` counts per actor**, and all guests are one actor. Under an attack it drops failed logins above the limit.
 - **Remember-me sign-ins** are recorded as `auth.login` with `remember` set to `true`.
 - **API tokens** (Sanctum, Passport) don't fire these events, so requests with a token are not recorded.
