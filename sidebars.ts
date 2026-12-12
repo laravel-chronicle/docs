@@ -29,6 +29,7 @@ const sidebars: SidebarsConfig = {
       label: 'Recording & Auditing',
       items: [
         'auditing-eloquent-models',
+        'auditing-auth-events',
         'transactions',
         'diff-engine',
       ],
