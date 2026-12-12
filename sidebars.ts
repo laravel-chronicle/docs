@@ -64,6 +64,7 @@ const sidebars: SidebarsConfig = {
       type: 'category',
       label: 'Verification & Integrity',
       items: [
+        'doctor',
         'integrity-verification',
         'scalable-verification',
         'checkpoints',

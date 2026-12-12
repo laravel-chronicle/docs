@@ -47,7 +47,6 @@ php artisan migrate
 The default signing provider is `Chronicle\Signing\Ed25519SigningProvider`. It expects base64-encoded Ed25519 keys in your environment:
 
 ```env
-CHRONICLE_KEY_ID=chronicle-main
 CHRONICLE_PRIVATE_KEY=
 CHRONICLE_PUBLIC_KEY=
 ```
@@ -60,11 +59,20 @@ php -r '$kp=sodium_crypto_sign_keypair(); echo "CHRONICLE_PRIVATE_KEY=".base64_e
 
 The private key must decode to 64 bytes and the public key must decode to 32 bytes.
 
+## Check the setup
+
+```bash
+php artisan chronicle:doctor
+```
+
+It tells you whether the tables are there and the keys work, and how to fix what is wrong. Until you [schedule checkpoints and verification](./guide-schedule-checkpoints-exports.md) it gives two warnings. See [Check Your Setup](./doctor.md).
+
 ## Recommended production setup
 
 - Use a dedicated database connection via `CHRONICLE_DB_CONNECTION`
 - Keep signing keys outside source control
 - Enable `CHRONICLE_SIGNING_ENFORCE_ON_BOOT=true` once keys are present so bad signing configuration fails fast
+- Run `php artisan chronicle:doctor` in your deploy script
 
 ## After install
 
