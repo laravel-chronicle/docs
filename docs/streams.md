@@ -151,6 +151,8 @@ Chronicle::lastVerification('tenant:12');                         // the latest 
 `Chronicle::query()`, `Chronicle::reader()`, `Entry::query()` and the [web interface](./web-ui.md) return the entries of all streams unless you name one. A stream separates the chains. It does not decide who may read them. When you show entries to a tenant, filter by stream and authorize the request yourself.
 :::
 
+The [Filament plugin](./filament-verification.md#streams) shows and verifies streams since v1.6.
+
 ## What is shared between streams
 
 - **Erasure.** A subject has one encryption key for the whole ledger. [Erasing](./gdpr-erasure.md) a subject makes its data unreadable in every stream. All streams still verify.

@@ -32,8 +32,21 @@ The **Verify segment** bulk action reduces the selected rows to a `[min, max]` s
 
 Chain and segment verifies covering more than `verification.queue_threshold` entries (default 1000) are dispatched to the queue and notify you on completion.
 
-:::warning Only the `default` stream is verified
-The plugin does not support [streams](./streams.md) yet. *Verify chain* and *Verify segment* check the `default` stream, whichever rows you select, so a passed check says nothing about entries of other streams. Use `php artisan chronicle:verify --all-streams` for those.
+## Streams
+
+Since the plugin's v1.6, the panel supports the [streams](./streams.md) of core 1.18. Once the ledger has a stream other than `default`:
+
+- The list has a *Stream* column and filter, and the entry page names the stream.
+- **Verify chain** asks for a stream, or all of them, and stores a result for each.
+- **Verify segment** verifies the selected rows of each stream as their own segment.
+- A badge is stale once newer entries are appended to the stream of that entry. Other streams don't matter.
+- The health widget shows the worst state of all streams. Its spine check is left out above 50 streams, because it runs on every load of the page.
+- **Export ledger** and **Compliance report** ask for a stream. A file holds one stream, and its name says which, except for `default`.
+
+A ledger without named streams looks as before.
+
+:::warning Update the plugin together with core
+Version 1.5 and older check only the `default` stream, whichever rows you select. With named streams, a passed check there says nothing about the others. Use v1.6, or `php artisan chronicle:verify --all-streams`.
 :::
 
 ## Status badges and the health widget
@@ -108,13 +121,13 @@ Enabling requires **both** `->erasure(true)` and an `->eraseAuthorize()` closure
 
 Since the plugin's v1.4, the panel can produce core's [verifiable exports](./exports.md) and [signed compliance reports](./compliance-reports.md). These are **read-only**: export, report, and verify are reads that write only artifact files to a storage disk - never the ledger. Core signs the artifacts and they re-verify.
 
-- **Verifiable export** - a queued action runs core's export and packages the signed `entries.ndjson` + `manifest.json` + `signature.json` bundle into one downloadable zip, reporting the entry count, dataset hash, and chain head. The export is the **full dataset** and re-verifies clean under core's [export verifier](./export-verification.md).
+- **Verifiable export** - a queued action runs core's export and packages the signed `entries.ndjson` + `manifest.json` + `signature.json` bundle into one downloadable zip, reporting the entry count, dataset hash, and chain head. The export is the **full dataset**, or one stream of it, and re-verifies clean under core's [export verifier](./export-verification.md).
 - **Verify export** - upload a bundle (or pick a previously generated one) and the panel runs the export verifier, reporting valid/invalid with the reason. A tampered dataset or altered signature reports invalid.
 - **Signed compliance report** - a `from`/`to` period action generates core's [compliance report](./compliance-reports.md), renders the HTML, and offers a download with its signature (`reportHash`, `algorithm`, `keyId`). Reports are period-filtered and queued above `exports.queue_threshold`.
 - **Artifacts widget** - lists previously generated bundles on the exports disk with download and verify shortcuts.
 
 :::warning Data egress
-An export contains the whole dataset (plaintext for unencrypted columns, ciphertext for encrypted fields; erased subjects stay unreadable). Because of that, `canExport()` **defaults to the verify gate** - never wider - and `->exportAuthorize()` can tighten it to the least privilege.
+An export contains the whole dataset, or one whole stream (plaintext for unencrypted columns, ciphertext for encrypted fields; erased subjects stay unreadable). Because of that, `canExport()` **defaults to the verify gate** - never wider - and `->exportAuthorize()` can tighten it to the least privilege.
 :::
 
 ## Theming
