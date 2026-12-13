@@ -93,11 +93,12 @@ php artisan chronicle:verify --from-checkpoint=<id>
 php artisan chronicle:verify --resume
 ```
 
-After a failed run, `--resume` verifies everything that is left of the ledger and says from which sequence entries are gone. When that passes, the next `--resume` continues from the newest checkpoint as usual. New in v1.18.
+After a failed run, `--resume` verifies what is left of the ledger and says from which sequence entries are gone. When that passes, the next `--resume` continues from the newest checkpoint as usual. New in v1.18.
 
 - It needs a checkpoint whose last entry is still there. Without one there is no signature to verify against, and the run fails.
 - Only entries missing at the front count as pruned. Entries under a [legal hold](./gdpr-erasure.md) may be left between them. An entry missing anywhere else is a failure.
-- The oldest entry that is left cannot be tied to the one before it. Its own hash is checked, and the entries after it.
+- The oldest entry that is left cannot be tied to the one before it, and neither can an entry a legal hold kept in front of the gap. Their own hash is checked, but anyone who can change the row can compute that again, so they are not counted as verified: the count starts at the entry after the oldest one.
+- With only the oldest entry left, nothing can be verified until the next entry is recorded. Until then the run fails, and says so.
 - Pruning leaves no record in the ledger. Chronicle cannot tell entries you pruned from entries someone else deleted at the front. Compare the sequence in the message with what you pruned.
 
 From code, `verifyRetained()` does the same check, also on a stream that never failed:
