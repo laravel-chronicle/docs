@@ -4,7 +4,7 @@ title: Artisan Commands
 
 # Artisan Commands
 
-Chronicle ships fifteen Artisan commands. All signatures below are verified against `src/Console/Commands/`.
+Chronicle ships these Artisan commands. All signatures below are verified against `src/Console/Commands/`.
 
 ## Quick reference
 
@@ -19,6 +19,7 @@ Chronicle ships fifteen Artisan commands. All signatures below are verified agai
 | `chronicle:show {id}`             | Display a single entry                                            |
 | `chronicle:prune`                 | Delete old entries by retention policy                            |
 | `chronicle:report {path}`         | Generate a signed compliance report                               |
+| `chronicle:verify-report {path}`  | Verify a compliance report                                        |
 | `chronicle:key:generate`          | Generate an Ed25519 keypair                                       |
 | `chronicle:key:list`              | List all keys in the signing key ring                             |
 | `chronicle:key:rotate {newKeyId}` | Create a boundary checkpoint and print the activation instruction |
@@ -192,6 +193,22 @@ Generates a signed HTML compliance report.
 The command fails and writes nothing when the stream does not exist, or when the `default` stream has no entries and other streams exist.
 
 See [Compliance Reports](./compliance-reports.md) for full details.
+
+---
+
+## `chronicle:verify-report`
+
+```bash
+php artisan chronicle:verify-report {path}
+```
+
+Verifies a compliance report: the report hash, the values in the table, the signature, and that the rest of the page was not edited. Exits non-zero when a check fails, and for a report from before 1.17.0. New in v1.18.
+
+| Argument | Description                                            |
+|----------|--------------------------------------------------------|
+| `path`   | Path to the HTML report produced by `chronicle:report` |
+
+See [Compliance Reports](./compliance-reports.md#check-a-report-before-you-send-it) for what it checks.
 
 ---
 
