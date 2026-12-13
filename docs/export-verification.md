@@ -102,6 +102,8 @@ The verifier returns specific machine-readable failure reasons. Common ones incl
 - `chain_head_mismatch`
 - `dataset_hash_mismatch`
 - `stream_mismatch`
+- `unknown_key` - no key in the key ring has the signature's algorithm and key id
+- `key_unusable` (v1.18) - the key is there but cannot verify, for example with an empty or broken `public_key`. The signature could not be checked, so the export may be fine. `failureDetail()` on the result, and the command's output, name the key and say why
 - `signature_invalid`
 
 These failure codes are useful if you want to wrap Chronicle verification inside CI, operational checks, or downstream audit tooling.

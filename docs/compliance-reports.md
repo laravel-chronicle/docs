@@ -87,6 +87,7 @@ Verification failed.
 ```
 
 - **Retired keys work** as long as their public key is still in the [key ring](./signing-and-keys.md).
+- **A key that cannot be used**, such as one with an empty or broken `public_key`, leaves the signature not checked rather than failed, with the key and the reason. The command says "Not verified." and exits non-zero.
 - **A file that another program saved again fails**, for example with other line endings. Generate the report again, or send the original file.
 - **A report from before 1.17.0 does not pass.** It has no Signed data, so only its signature can be checked, and the command says so. A newer report with its Signed data removed looks the same.
 - **A page of your own** works when your class extends `ComplianceReport` and is bound in the container in its place. Keep the table rows, the Signed data and the signature block as they are, and show nothing that can differ the next time, such as the name of the current user. After you change the layout, reports made before the change fail.

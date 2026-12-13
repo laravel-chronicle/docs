@@ -83,7 +83,7 @@ Every mode agrees with full verify on the entries it covers - they trade scope f
 
 ## New failure reasons
 
-In addition to the entry-level reasons (`payload_hash_mismatch`, `chain_hash_mismatch`, `checkpoint_missing`, `checkpoint_signature_invalid`, `unknown_key`), the v1.11 modes can report:
+In addition to the entry-level reasons (`payload_hash_mismatch`, `chain_hash_mismatch`, `checkpoint_missing`, `checkpoint_signature_invalid`, `unknown_key`, and since v1.18 `key_unusable`), the v1.11 modes can report:
 
 | Reason                     | Meaning                                                                 |
 |----------------------------|-------------------------------------------------------------------------|

@@ -31,7 +31,8 @@ Full verification can fail with:
 - `chain_hash_mismatch`
 - `checkpoint_missing`
 - `checkpoint_signature_invalid`
-- `unknown_key`
+- `unknown_key` - no key in `chronicle.signing.keys` has the checkpoint's algorithm and key id
+- `key_unusable` (v1.18) - the key is there but cannot verify, for example with an empty or broken `public_key`. The signature could not be checked, so this is not `checkpoint_signature_invalid`: the data may be fine. `failureDetail()` on the result, and the command's `Reason:` line, name the key and say why
 - `stream_mismatch` (v1.18) - an entry or its checkpoint belongs to another [stream](./streams.md)
 
 The command also reports the entry id where corruption begins.
