@@ -19,10 +19,7 @@ chronicle-export/
 
 Each line is one exported entry.
 
-Entries are written in export order:
-
-1. `created_at`
-2. `id`
+Entries are written in the order of the chain, by `sequence`.
 
 Example:
 
@@ -39,6 +36,7 @@ The manifest stores export-level metadata:
 ```json
 {
   "version": "1.0",
+  "stream": "default",
   "generated_at": "2026-03-06T11:40:00Z",
   "entry_count": 1523,
   "first_entry_id": "01HVWJZX4E2R8P1C7W4H4S2C3J",
@@ -61,7 +59,7 @@ Together these protect against truncation, reordering, and content tampering.
 
 ## `signature.json`
 
-The signature file stores the detached signature for the dataset hash:
+The signature file stores the detached signature:
 
 ```json
 {
@@ -71,7 +69,21 @@ The signature file stores the detached signature for the dataset hash:
 }
 ```
 
-Chronicle signs the dataset hash, not the raw entries file directly.
+Chronicle does not sign the entries file directly. The signature covers this JSON, built from the manifest, with the keys in this order, no whitespace and slashes not escaped:
+
+```json
+{"dataset_hash":"a93f47b8...","entry_count":1523,"first_entry_id":"01HVWJZX4E2R8P1C7W4H4S2C3J","last_entry_id":"01HVWJZX4E2R8P1C7W4H4S2C4F","chain_head":"9fa2b3c4..."}
+```
+
+## Streams
+
+An export holds one [stream](./streams.md). Since v1.18 the manifest names it in `stream`. An export without that key is from an earlier version and holds the `default` stream.
+
+For a stream other than `default`:
+
+- the signed JSON has `"stream":"tenant:12"` added at the end
+- the chain starts from `SHA256("chronicle:stream:" + name)` instead of `"0"`
+- the `payload` of every entry has the name in `stream`
 
 ## Versioning expectations
 

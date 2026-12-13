@@ -62,7 +62,7 @@ php artisan chronicle:install --force   # re-publish config + migrations (only i
 php artisan migrate
 ```
 
-If you never published the migrations, they load from the package automatically - just run `php artisan migrate`.
+Chronicle does not load its migrations from the package. They run only once they are published.
 
 ### 2. Backfill historical checkpoints
 
@@ -232,6 +232,63 @@ Models that declare the properties, or do not set them at all, need no change.
 ### 4. Properties are validated
 
 A declared property that is not an array of strings now throws a `LogicException` when the model is saved.
+
+---
+
+## Upgrading to 1.18
+
+1.18 adds [streams](./streams.md): several independent hash chains in one ledger. Your existing ledger becomes the `default` stream. Nothing is re-hashed, and every entry, checkpoint and export you have still verifies.
+
+### 1. Run the migrations
+
+Deploy them together with the new version:
+
+```bash
+php artisan vendor:publish --tag=chronicle-migrations
+php artisan migrate
+```
+
+Migrations you published before are left as they are. Four are new:
+
+- `add_stream_to_chronicle_tables`
+- `create_chronicle_streams_table`
+- `add_stream_created_at_index_to_chronicle_entries`
+- `add_outcome_to_chronicle_verification_runs`
+
+On PostgreSQL the indexes on the entries table are built concurrently, so writes go on. If a build was interrupted, drop the invalid index it left behind and run the migration again.
+
+If the code goes live before the migrations ran, entries are still recorded, in the `default` stream and a little slower. Recording in a named stream throws a `StreamsNotMigratedException`, and `chronicle:verify`, checkpoints and exports need the migrations too.
+
+The streams migration cannot be rolled back once a stream other than `default` has entries.
+
+### 2. Verify the ledger once if you schedule `--resume`
+
+```bash
+php artisan chronicle:verify
+```
+
+In earlier versions, a checkpoint created while `chronicle:verify` was running could make the next `--resume` skip entries for good. That is fixed, but a resume point you already have may lie past such entries. One full run checks them.
+
+On a [pruned ledger](./pruning.md#verify-a-pruned-ledger) that run fails at the first entry that is left, as the entries before it are gone. Run `chronicle:verify --resume` right after it: it then verifies everything that is left.
+
+### 3. PostgreSQL ledgers outside the `public` schema
+
+The lock that keeps writes in order now includes the schema, so ledgers in different schemas of one database no longer wait for each other. Stop the workers of the old version before you start the new one. While both are writing, an entry can lose the race, and with the `queued` driver it then lands in `failed_jobs`. A ledger in `public` is not affected.
+
+### New config keys
+
+If you published `config/chronicle.php` before, add these to use them. Without them Chronicle uses the defaults shown:
+
+```php
+'streams' => [
+    'resolver' => null,
+],
+
+'tables' => [
+    // ...
+    'streams' => env('CHRONICLE_TABLE_STREAMS', 'chronicle_streams'),
+],
+```
 
 ---
 

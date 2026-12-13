@@ -61,8 +61,22 @@ Concurrent workers cannot fork the chain - `sequence` is uniquely indexed and th
 Notes:
 
 - A blank or `null` `name` dispatches to the queue connection's own default queue (v1.14+).
-- `message_group` must be one stable value: FIFO queues order messages only within a group, and the chain is a single global sequence. Change it only to namespace separate ledgers that share one queue. It must satisfy SQS's rules for a group ID (at most 128 characters, no whitespace). A blank or non-string value falls back to `chronicle`.
+- `message_group` must be one stable value: FIFO queues order messages only within a group, and a chain is one sequence. Since v1.18 each [stream](./streams.md) other than `default` gets its own group: this value, `:` and the stream name. Change it only to namespace separate ledgers that share one queue. It must satisfy SQS's rules for a group ID (at most 128 characters, no whitespace). A blank or non-string value falls back to `chronicle`.
 - The group is sent on standard SQS queues too, where AWS treats it as a fair-queue marker with no ordering. Non-SQS queue drivers ignore it.
+
+## `streams`
+
+Picks the [stream](./streams.md) (hash chain) of the entries recorded without one. New in v1.18.
+
+```php
+'streams' => [
+    'resolver' => null,
+],
+```
+
+| Key        | Default | Description                                                                                                                                                   |
+|------------|---------|---------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `resolver` | `null`  | A class implementing `Chronicle\Contracts\StreamResolver`. `null` writes to the `default` stream. See [Choose the stream in one place](./streams.md#choose-the-stream-in-one-place) |
 
 ## `prune`
 
@@ -92,6 +106,7 @@ Overrides the table used by `Chronicle\Entry\Entry`.
     'checkpoints' => env('CHRONICLE_TABLE_CHECKPOINTS', 'chronicle_checkpoints'),
     'checkpoint_anchors' => env('CHRONICLE_TABLE_CHECKPOINT_ANCHORS', 'chronicle_checkpoint_anchors'),
     'verification_runs' => env('CHRONICLE_TABLE_VERIFICATION_RUNS', 'chronicle_verification_runs'),
+    'streams' => env('CHRONICLE_TABLE_STREAMS', 'chronicle_streams'),
 ],
 ```
 

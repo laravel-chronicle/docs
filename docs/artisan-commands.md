@@ -46,14 +46,16 @@ Publishes `config/chronicle.php` and the Chronicle migrations.
 ## `chronicle:checkpoint`
 
 ```bash
-php artisan chronicle:checkpoint [--anchor]
+php artisan chronicle:checkpoint [--anchor] [--stream=<name>] [--all-streams]
 ```
 
 Creates a signed checkpoint anchoring the current ledger chain head. Chronicle reuses an existing checkpoint if one already exists for the same chain hash.
 
-| Option     | Description                                                                                                                |
-|------------|----------------------------------------------------------------------------------------------------------------------------|
-| `--anchor` | Also anchor the new checkpoint **synchronously** with every configured provider (see [External Anchoring](./anchoring.md)) |
+| Option            | Description                                                                                                                |
+|-------------------|----------------------------------------------------------------------------------------------------------------------------|
+| `--anchor`        | Also anchor the new checkpoint **synchronously** with every configured provider (see [External Anchoring](./anchoring.md)) |
+| `--stream=<name>` | Checkpoint this [stream](./streams.md) instead of the `default` one. New in v1.18                                          |
+| `--all-streams`   | Checkpoint every stream that has entries. New in v1.18                                                                     |
 
 Requires signing keys to be configured. Cannot be run against an empty ledger.
 
@@ -62,16 +64,17 @@ Requires signing keys to be configured. Cannot be run against an empty ledger.
 ## `chronicle:export`
 
 ```bash
-php artisan chronicle:export {path}
+php artisan chronicle:export {path} [--stream=<name>]
 ```
 
-Exports the full ledger to the given directory as a verifiable dataset.
+Exports the full ledger (the `default` [stream](./streams.md)) to the given directory as a verifiable dataset.
 
-| Argument | Description                                                                             |
-|----------|-----------------------------------------------------------------------------------------|
-| `path`   | Directory where `entries.ndjson`, `manifest.json`, and `signature.json` will be written |
+| Argument/Option   | Description                                                                             |
+|-------------------|-----------------------------------------------------------------------------------------|
+| `path`            | Directory where `entries.ndjson`, `manifest.json`, and `signature.json` will be written |
+| `--stream=<name>` | Export this stream instead of the `default` one. New in v1.18                           |
 
-The directory is created if it does not exist. See [Exports](./exports.md) for output format details.
+The directory is created if it does not exist. The command fails and writes nothing when the stream does not exist, or when the `default` stream has no entries and other streams exist. See [Exports](./exports.md) for output format details.
 
 ---
 
@@ -81,7 +84,8 @@ The directory is created if it does not exist. See [Exports](./exports.md) for o
 php artisan chronicle:verify [--entry=<ULID>] [--checkpoints-only] \
   [--from-checkpoint=<ULID>] [--to-checkpoint=<ULID>] \
   [--from=<ULID>] [--to=<ULID>] \
-  [--since-last-checkpoint] [--anchors] [--resume]
+  [--since-last-checkpoint] [--anchors] [--resume] \
+  [--stream=<name>] [--all-streams]
 ```
 
 Verifies ledger integrity. With no flags it verifies the full ledger from genesis. The other flags select cheaper, scoped passes - see [Scalable Verification](./scalable-verification.md) for when to use each and its cost.
@@ -97,8 +101,12 @@ Verifies ledger integrity. With no flags it verifies the full ledger from genesi
 | `--since-last-checkpoint`  | Trust the latest checkpoint and verify only the trail after it                                                   |
 | `--anchors`                | Additionally verify external anchors for the checkpoints in scope                                                |
 | `--resume`                 | Continue from the last recorded verification run (full verify if none)                                           |
+| `--stream=<name>`          | Verify this [stream](./streams.md) instead of the `default` one. New in v1.18                                    |
+| `--all-streams`            | Verify every stream as its own chain and report them one by one; fails if any stream fails. New in v1.18         |
 
 The incremental modes require checkpoints backfilled with the v1.11 range columns; until then they fall back to a full verify with a warning.
+
+The command fails when it would verify nothing: when `--stream=` names a stream that does not exist, or when the `default` stream has no entries and other streams exist. A ledger with no entries at all passes.
 
 ---
 
@@ -119,14 +127,16 @@ Validates an exported dataset: file presence, manifest/signature structure, data
 ## `chronicle:stats`
 
 ```bash
-php artisan chronicle:stats [--json]
+php artisan chronicle:stats [--json] [--stream=<name>] [--by-stream]
 ```
 
 Displays ledger statistics including total entry count, oldest/newest entry timestamps, checkpoint count, top actions, and 30-day activity.
 
-| Option   | Description                                    |
-|----------|------------------------------------------------|
-| `--json` | Output stats as JSON instead of formatted text |
+| Option            | Description                                                                                          |
+|-------------------|------------------------------------------------------------------------------------------------------|
+| `--json`          | Output stats as JSON instead of formatted text                                                       |
+| `--stream=<name>` | Stats of this [stream](./streams.md) only. By default all streams are counted together. New in v1.18 |
+| `--by-stream`     | Add the entry count of each stream. New in v1.18                                                     |
 
 ---
 
@@ -147,17 +157,18 @@ Displays the full detail of a single entry.
 ## `chronicle:prune`
 
 ```bash
-php artisan chronicle:prune [--older-than=N] [--before=Y-m-d] [--dry-run] [--force]
+php artisan chronicle:prune [--older-than=N] [--before=Y-m-d] [--stream=<name>] [--dry-run] [--force]
 ```
 
 Deletes old entries by retention policy. Entries anchored to a checkpoint are protected by default.
 
-| Option           | Description                                                      |
-|------------------|------------------------------------------------------------------|
-| `--older-than=N` | Delete entries older than N days                                 |
-| `--before=Y-m-d` | Delete entries created before the given date (ISO 8601 accepted) |
-| `--dry-run`      | Preview what would be deleted without deleting                   |
-| `--force`        | Delete even checkpoint-anchored entries                          |
+| Option            | Description                                                                     |
+|-------------------|---------------------------------------------------------------------------------|
+| `--older-than=N`  | Delete entries older than N days                                                |
+| `--before=Y-m-d`  | Delete entries created before the given date (ISO 8601 accepted)                |
+| `--stream=<name>` | Prune this [stream](./streams.md) only. By default all are pruned. New in v1.18 |
+| `--dry-run`       | Preview what would be deleted without deleting                                  |
+| `--force`         | Delete even checkpoint-anchored entries                                         |
 
 See [Pruning & Retention](./pruning.md) for full details.
 
@@ -166,16 +177,19 @@ See [Pruning & Retention](./pruning.md) for full details.
 ## `chronicle:report`
 
 ```bash
-php artisan chronicle:report {path} [--from=] [--to=]
+php artisan chronicle:report {path} [--from=] [--to=] [--stream=]
 ```
 
 Generates a signed HTML compliance report.
 
-| Argument/Option  | Description                                     |
-|------------------|-------------------------------------------------|
-| `path`           | File path where the HTML report will be written |
-| `--from=`        | Start of reporting period (Y-m-d or ISO 8601)   |
-| `--to=`          | End of reporting period (Y-m-d or ISO 8601)     |
+| Argument/Option | Description                                                                      |
+|-----------------|----------------------------------------------------------------------------------|
+| `path`          | File path where the HTML report will be written                                  |
+| `--from=`       | Start of reporting period (Y-m-d or ISO 8601)                                    |
+| `--to=`         | End of reporting period (Y-m-d or ISO 8601)                                      |
+| `--stream=`     | Report on this [stream](./streams.md) instead of the `default` one. New in v1.18 |
+
+The command fails and writes nothing when the stream does not exist, or when the `default` stream has no entries and other streams exist.
 
 See [Compliance Reports](./compliance-reports.md) for full details.
 
@@ -234,6 +248,9 @@ The command refuses with an actionable error if:
 - `newKeyId` is already the active key
 - `newKeyId` has no `private_key` or `key_arn` (verify-only)
 - The ledger is empty (nothing to checkpoint)
+- A boundary checkpoint could not be created
+
+Since v1.18 it creates a boundary checkpoint in every [stream](./streams.md#rotate-signing-keys) that has entries.
 
 See [Signing & Keys](./signing-and-keys.md) for the full rotation workflow.
 

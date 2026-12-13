@@ -76,6 +76,8 @@ After deploying the updated environment:
   php artisan chronicle:verify
 ```
 
+If you use [streams](./streams.md#rotate-signing-keys), it creates one in every stream, and the output lists them all.
+
 The checkpoint anchors the current ledger head under the old key. All future checkpoints and exports will be signed by `my-key-2026`.
 
 ## 4. Activate the new key

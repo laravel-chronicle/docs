@@ -36,6 +36,24 @@ protected function schedule(Schedule $schedule): void
 }
 ```
 
+If you use [streams](./streams.md), these commands only cover the `default` stream. Add `--all-streams` to the checkpoint, and run one export per stream:
+
+```php
+use Chronicle\Facades\Chronicle;
+use Illuminate\Support\Facades\Artisan;
+
+Schedule::command('chronicle:checkpoint --all-streams')->daily();
+
+Schedule::call(function () {
+    foreach (Chronicle::streams() as $stream) {
+        Artisan::call('chronicle:export', [
+            'path' => storage_path('chronicle/exports/'.now()->format('Y-W').'/'.str_replace(':', '-', $stream)),
+            '--stream' => $stream,
+        ]);
+    }
+})->weekly()->sundays()->at('02:00');
+```
+
 ## 2. Ensure the export path exists
 
 ```php
