@@ -29,12 +29,13 @@ new Reference(string $type, string $id);
 
 `DefaultReferenceResolver` supports:
 
-| Input                             | Resolved as                           |
-|-----------------------------------|---------------------------------------|
-| Eloquent model with primary key   | `Reference(ClassName, (string) $key)` |
-| Object with public `$id` property | `Reference(ClassName, (string) $id)`  |
-| Scalar value                      | **throws** `InvalidArgumentException` |
-| Unsupported object                | **throws** `InvalidArgumentException` |
+| Input                                         | Resolved as                                           |
+|-----------------------------------------------|-------------------------------------------------------|
+| Eloquent model with primary key               | `Reference(ClassName, (string) $key)`                 |
+| Object with public `$id` property             | `Reference(ClassName, (string) $id)`                  |
+| Other `Authenticatable` object (since v1.18)  | `Reference(ClassName, (string) getAuthIdentifier())`  |
+| Scalar value                                  | **throws** `InvalidArgumentException`                 |
+| Unsupported object                            | **throws** `InvalidArgumentException`                 |
 
 Pass a persisted model - an unsaved model with `getKey() === null` throws.
 
