@@ -16,6 +16,9 @@ use Illuminate\Support\Facades\Schedule;
 // Create a checkpoint every day at midnight
 Schedule::command('chronicle:checkpoint')->daily();
 
+// Verify the ledger every day at 01:00
+Schedule::command('chronicle:verify')->dailyAt('01:00');
+
 // Export the ledger every Sunday at 02:00 and store it off-system
 Schedule::command('chronicle:export', [storage_path('chronicle/exports/'.now()->format('Y-W'))])
     ->weekly()
@@ -30,19 +33,24 @@ protected function schedule(Schedule $schedule): void
 {
     $schedule->command('chronicle:checkpoint')->daily();
 
+    $schedule->command('chronicle:verify')->dailyAt('01:00');
+
     $schedule->command('chronicle:export', [
         storage_path('chronicle/exports/'.now()->format('Y-W')),
     ])->weekly()->sundays()->at('02:00');
 }
 ```
 
-If you use [streams](./streams.md), these commands only cover the `default` stream. Add `--all-streams` to the checkpoint, and run one export per stream:
+If you [prune](./pruning.md#verify-a-pruned-ledger) the ledger, use `chronicle:verify --resume`. A plain run fails on a pruned ledger.
+
+If you use [streams](./streams.md), these commands only cover the `default` stream. Add `--all-streams` to the checkpoint and the verification, and run one export per stream:
 
 ```php
 use Chronicle\Facades\Chronicle;
 use Illuminate\Support\Facades\Artisan;
 
 Schedule::command('chronicle:checkpoint --all-streams')->daily();
+Schedule::command('chronicle:verify --all-streams')->dailyAt('01:00');
 
 Schedule::call(function () {
     foreach (Chronicle::streams() as $stream) {
@@ -84,6 +92,9 @@ Schedule::command('chronicle:export', [$localPath = storage_path('chronicle/expo
 After the scheduler has run:
 
 ```bash
+php artisan chronicle:doctor
+# Warns when entries wait too long for a checkpoint or a verification
+
 php artisan chronicle:stats
 # Checkpoint count should increment each day
 

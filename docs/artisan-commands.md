@@ -11,6 +11,7 @@ Chronicle ships these Artisan commands. All signatures below are verified agains
 | Command                           | Description                                                       |
 |-----------------------------------|-------------------------------------------------------------------|
 | `chronicle:install`               | Publish config and migrations                                     |
+| `chronicle:doctor`                | Check the setup and say how to fix what is wrong                  |
 | `chronicle:checkpoint`            | Create a signed checkpoint                                        |
 | `chronicle:export {path}`         | Export ledger as verifiable dataset                               |
 | `chronicle:verify`                | Verify ledger integrity (full, a single entry, or an entry range) |
@@ -41,6 +42,23 @@ Publishes `config/chronicle.php` and the Chronicle migrations.
 |-------------|--------------------------------------------------------|
 | `--force`   | Overwrite any already-published files                  |
 | `--migrate` | Run `php artisan migrate` immediately after publishing |
+
+---
+
+## `chronicle:doctor`
+
+```bash
+php artisan chronicle:doctor [--strict] [--max-age=7]
+```
+
+Checks the tables, signing keys, checkpoints, last verification, anchoring and encryption. Exits with an error on a failure. New in v1.18.
+
+| Option             | Description                                                                                |
+|--------------------|--------------------------------------------------------------------------------------------|
+| `--strict`         | Exit with an error on warnings too                                                         |
+| `--max-age=<days>` | How long an entry may wait for a checkpoint, and a stream for a verification (default `7`) |
+
+See [Check Your Setup](./doctor.md) for every check and its fix.
 
 ---
 

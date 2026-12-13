@@ -271,7 +271,15 @@ In earlier versions, a checkpoint created while `chronicle:verify` was running c
 
 On a [pruned ledger](./pruning.md#verify-a-pruned-ledger) that run fails at the first entry that is left, as the entries before it are gone. Run `chronicle:verify --resume` right after it: it then verifies what is left, from the entry after the oldest one.
 
-### 3. PostgreSQL ledgers outside the `public` schema
+### 3. Check the setup
+
+```bash
+php artisan chronicle:doctor
+```
+
+It finds missing migrations, broken keys and commands that don't run, and says how to fix them. See [Check Your Setup](./doctor.md).
+
+### 4. PostgreSQL ledgers outside the `public` schema
 
 The lock that keeps writes in order now includes the schema, so ledgers in different schemas of one database no longer wait for each other. Stop the workers of the old version before you start the new one. While both are writing, an entry can lose the race, and with the `queued` driver it then lands in `failed_jobs`. A ledger in `public` is not affected.
 

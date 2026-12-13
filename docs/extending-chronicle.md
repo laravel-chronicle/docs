@@ -140,6 +140,7 @@ Both a class name string and a pre-built instance are accepted.
 
 ## See also
 
+- [Write your own check](./doctor.md#write-your-own-check) for `chronicle:doctor`
 - [Entry Extensions](./entry-extensions.md) - built-in extension registration details
 - [Validation](./validation.md) - built-in validators
 - [Policies](./policies.md) - built-in policies
