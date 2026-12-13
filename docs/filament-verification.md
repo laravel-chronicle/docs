@@ -40,10 +40,14 @@ Since the plugin's v1.6, the panel supports the [streams](./streams.md) of core 
 - **Verify chain** asks for a stream, or all of them, and stores a result for each.
 - **Verify segment** verifies the selected rows of each stream as their own segment.
 - A badge is stale once newer entries are appended to the stream of that entry. Other streams don't matter.
+- The list shows the newest entry of all streams first, as every stream counts from 1.
+- A stream whose entries were deleted fails when it has checkpoints. Without them, the panel says that it has no entries left, as it can also have been [pruned](./pruning.md).
 - The health widget shows the worst state of all streams. Its spine check is left out above 50 streams, because it runs on every load of the page.
 - **Export ledger** and **Compliance report** ask for a stream. A file holds one stream, and its name says which, except for `default`.
 
 A ledger without named streams looks as before.
+
+Run `php artisan queue:restart` after you update the plugin, so that no worker keeps the old version.
 
 :::warning Update the plugin together with core
 Version 1.5 and older check only the `default` stream, whichever rows you select. With named streams, a passed check there says nothing about the others. Use v1.6, or `php artisan chronicle:verify --all-streams`.
