@@ -100,6 +100,19 @@ After a failed run, `--resume` verifies everything that is left of the ledger an
 - The oldest entry that is left cannot be tied to the one before it. Its own hash is checked, and the entries after it.
 - Pruning leaves no record in the ledger. Chronicle cannot tell entries you pruned from entries someone else deleted at the front. Compare the sequence in the message with what you pruned.
 
+From code, `verifyRetained()` does the same check, also on a stream that never failed:
+
+```php
+use Chronicle\Verification\IntegrityVerifier;
+
+$result = app(IntegrityVerifier::class)->forStream('tenant:12')->verifyRetained();
+
+$result->isValid();
+$result->fromSequence(); // the first entry that was read
+```
+
+On a stream that was not pruned it is `verify()`. Use `verify()` where the whole stream has to be there. New in v1.18.
+
 ## See also
 
 - [Checkpoints](./checkpoints.md) - creating signed anchors before pruning

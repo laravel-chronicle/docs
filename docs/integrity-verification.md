@@ -87,7 +87,7 @@ Checking a single entry with `--entry` records nothing.
 
 After a failure, `--resume` verifies the whole stream again until that passes. A failure is therefore never hidden by a later run that skipped the damaged part.
 
-A [pruned](./pruning.md#verify-a-pruned-ledger) stream can no longer pass from its start. There `--resume` verifies everything that is left.
+A [pruned](./pruning.md#verify-a-pruned-ledger) stream can no longer pass from its start. There `--resume` verifies everything that is left, and so does `IntegrityVerifier::verifyRetained()` from code.
 
 ## Why this differs from export verification
 
