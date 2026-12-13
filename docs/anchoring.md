@@ -81,6 +81,7 @@ A checkpoint with no valid anchor is reported as `anchor_invalid` - never silent
 
 ## See also
 
+- [Verification events](./events.md#verification-events-v118) - be told when an anchor does not verify (v1.18)
 - [Checkpoints](./checkpoints.md) - the signed anchors that anchoring attests
 - [Scalable Verification](./scalable-verification.md) - the verification modes, including `--anchors`
 - [Security Model](./security-model.md#external-anchoring-and-full-internal-compromise) - how anchoring defeats a full internal compromise

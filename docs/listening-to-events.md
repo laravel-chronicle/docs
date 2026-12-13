@@ -4,7 +4,11 @@ title: Listening to Events
 
 # Listening to Events
 
-Chronicle dispatches two Laravel events you can listen to: `EntryRecorded` (after a successful persist) and `EntryRejected` (when a validator or policy blocks an entry).
+Chronicle dispatches Laravel events you can listen to:
+
+- `EntryRecorded`, after a successful persist
+- `EntryRejected`, when a validator or policy blocks an entry
+- [Verification events](./events.md#verification-events-v118), when a verification passes or fails (v1.18)
 
 ## Registering listeners
 
@@ -57,6 +61,7 @@ For payload details, property types, and more examples see the [Events Reference
 
 ## See also
 
-- [Events Reference](./events.md) - `EntryRecorded` and `EntryRejected` payload docs
+- [Events Reference](./events.md) - the payload of every event
+- [Alert when verification fails](./compliance-evidence.md#alert-when-verification-fails) - an alert by mail
 - [Storage Drivers](./storage-drivers.md) - queued driver and its effect on event timing
 - [Extension Architecture](./extending-chronicle.md) - using extensions as an alternative hook point

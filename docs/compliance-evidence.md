@@ -89,6 +89,71 @@ Schedule::command('chronicle:verify --anchors')
 
 A full verify walks the whole ledger, which is what catches a change to an old entry. Drop `--anchors` if you have not set up [external anchoring](./anchoring.md). `emailOutputOnFailure` needs Laravel mail configured; any `onFailure()` hook works too.
 
+That tells you something failed. Since v1.18 Chronicle also fires [events](./events.md#verification-events-v118) that say what failed and where, whoever started the verification. Send them where your team looks, here by mail:
+
+```php
+// app/Notifications/LedgerAlert.php
+namespace App\Notifications;
+
+use Chronicle\Events\AnchorVerificationFailed;
+use Chronicle\Events\ExportVerificationFailed;
+use Chronicle\Events\VerificationFailed;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Notifications\Notification;
+
+class LedgerAlert extends Notification implements ShouldQueue
+{
+    use Queueable;
+
+    public function __construct(
+        public VerificationFailed|ExportVerificationFailed|AnchorVerificationFailed $event,
+    ) {}
+
+    public function via(object $notifiable): array
+    {
+        return ['mail'];
+    }
+
+    public function toMail(object $notifiable): MailMessage
+    {
+        $event = $this->event;
+
+        return (new MailMessage)
+            ->error()
+            ->subject('Audit ledger verification failed')
+            ->line("Reason: {$event->failureCode}")
+            ->line(match (true) {
+                $event instanceof ExportVerificationFailed => "Export: {$event->path}",
+                $event instanceof AnchorVerificationFailed => 'Anchors that failed: '.count($event->failures),
+                $event->entryId !== null => "Entry: {$event->entryId} (number {$event->sequence} in stream {$event->stream})",
+                $event->checkpointId !== null => "Checkpoint: {$event->checkpointId} (stream {$event->stream})",
+                default => "Stream: {$event->stream}",
+            });
+    }
+}
+```
+
+```php
+// app/Providers/AppServiceProvider.php
+use App\Notifications\LedgerAlert;
+use Chronicle\Events\AnchorVerificationFailed;
+use Chronicle\Events\ExportVerificationFailed;
+use Chronicle\Events\VerificationFailed;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Notification;
+
+public function boot(): void
+{
+    Event::listen(function (VerificationFailed|ExportVerificationFailed|AnchorVerificationFailed $event) {
+        Notification::route('mail', 'security@example.com')->notify(new LedgerAlert($event));
+    });
+}
+```
+
+Keep `emailOutputOnFailure` next to it. A run that crashes, or that finds nothing to verify, fires no event. The same damage raises an alert on every run until the ledger is put right.
+
 On a large ledger a daily full pass gets slow. Modes like `--since-last-checkpoint` are cheaper but trust the checkpoints they start from, so they catch less. [Scalable Verification](./scalable-verification.md) explains the trade-offs; keep a full pass on some schedule.
 
 ## What to hand your auditor

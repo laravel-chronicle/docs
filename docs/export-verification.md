@@ -129,6 +129,7 @@ Chronicle's default signing provider uses Ed25519.
 - Keep public keys available to the systems performing verification
 - Treat `dataset_hash` and `chain_head` as auditable artifacts worth recording in external systems
 - Re-run verification after transport, backup restore, or handoff to third parties
+- Listen to `ExportVerificationFailed` to be told when an export does not verify (v1.18). See [Verification events](./events.md#verification-events-v118)
 
 ## Example workflow
 
