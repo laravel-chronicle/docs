@@ -108,10 +108,10 @@ use Chronicle\Verification\IntegrityVerifier;
 $result = app(IntegrityVerifier::class)->forStream('tenant:12')->verifyRetained();
 
 $result->isValid();
-$result->fromSequence(); // the first entry that was read
+$result->fromSequence(); // the first entry the chain binds
 ```
 
-On a stream that was not pruned it is `verify()`. Use `verify()` where the whole stream has to be there. New in v1.18.
+The result covers the entries after the oldest one left: nothing ties that one, or an entry kept by a legal hold in front of the gap, to the chain, so only their own hash is checked. It fails when nothing after the oldest entry is left. On a stream that was not pruned it is `verify()`. Use `verify()` where the whole stream has to be there. New in v1.18.
 
 ## See also
 
