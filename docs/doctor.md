@@ -30,12 +30,12 @@ Encryption
 1 failure, 1 warning.
 ```
 
-| Mark | Meaning                                                 |
-|------|---------------------------------------------------------|
-| `✓`  | Fine                                                    |
-| `!`  | A warning: it looks wrong, but nothing is broken        |
-| `✗`  | A failure: something is broken                          |
-| `-`  | Off, or not checked because of another failure          |
+| Mark | Meaning                                          |
+|------|--------------------------------------------------|
+| `✓`  | Fine                                             |
+| `!`  | A warning: it looks wrong, but nothing is broken |
+| `✗`  | A failure: something is broken                   |
+| `-`  | Off, or not checked because of another failure   |
 
 ## When to run it
 
@@ -51,10 +51,10 @@ php artisan chronicle:doctor
 
 It exits with an error when there is a failure. Warnings don't stop a deploy, unless you ask for it:
 
-| Option             | Description                                                                                    |
-|--------------------|------------------------------------------------------------------------------------------------|
-| `--strict`         | Exit with an error on warnings too                                                             |
-| `--max-age=<days>` | How long an entry may wait for a checkpoint, and a stream for a verification (default `7`)     |
+| Option             | Description                                                                                                 |
+|--------------------|-------------------------------------------------------------------------------------------------------------|
+| `--strict`         | Exit with an error on warnings too                                                                          |
+| `--max-age=<days>` | How long an entry may wait for a checkpoint, and a stream for a verification (default `7`, at most `36500`) |
 
 Set `--max-age` above the interval you run them at. With a checkpoint each month, use `--max-age=35`.
 
@@ -62,34 +62,41 @@ Set `--max-age` above the interval you run them at. With a checkpoint each month
 
 ### Database
 
-| Failure                             | Fix                                                                        |
-|-------------------------------------|----------------------------------------------------------------------------|
-| A table or column is missing        | Run `php artisan chronicle:install --migrate`                              |
-| The database can't be read          | Check `CHRONICLE_DB_CONNECTION` and that connection in `config/database.php` |
+| Failure                      | Fix                                                                                                                                  |
+|------------------------------|--------------------------------------------------------------------------------------------------------------------------------------|
+| A table or column is missing | Run `php artisan chronicle:install --migrate`. If the tables exist elsewhere, check `CHRONICLE_DB_CONNECTION` and `chronicle.tables` |
+| The database can't be read   | Check `CHRONICLE_DB_CONNECTION` and that connection in `config/database.php`                                                         |
 
 After a failure here, the checks that read the tables are shown as not checked.
 
 ### Signing
 
-It signs a short text with the active key and verifies it with the public key.
+It signs a short text with the active key and verifies it with the public key. For each key that signed checkpoints, it also verifies the signature of the oldest and the newest one.
 
-| Failure                                                       | Fix                                                                          |
-|---------------------------------------------------------------|------------------------------------------------------------------------------|
-| The active key can't be loaded                                | Set its keys. `php artisan chronicle:key:generate` makes a pair              |
-| The active key can't sign                                     | Give it a private key, or make a key that has one the active key             |
-| The public key does not belong to the private key             | Set the public key that was printed with the private key                     |
-| The signature can't be verified                               | Set the public key that belongs to its private key                           |
-| The key signs with another algorithm than the config says     | Correct its `algorithm`. Its signatures can't be verified until you do       |
-| Another key can't be loaded                                   | A retired key still needs its `provider`, `algorithm` and `public_key`       |
-| Checkpoints were signed with a key that is not in the config  | Add the key back with its `public_key`. Its private key is not needed        |
+| Failure                                                      | Fix                                                                                                                                   |
+|--------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------|
+| The active key can't be loaded                               | Set its keys. `php artisan chronicle:key:generate` makes a pair. If the key already signed checkpoints, put its own keys back instead |
+| The active key can't sign                                    | Give it a private key, or make a key that has one the active key                                                                      |
+| The public key does not belong to the private key            | Set the public key that was printed with the private key                                                                              |
+| The signature can't be verified                              | Set the public key that belongs to its private key                                                                                    |
+| The key signs with another algorithm than the config says    | Correct its `algorithm`. Its signatures can't be verified until you do                                                                |
+| The provider gives another key ID than the one in the config | Let its `keyId()` return the `key_id` of the config it gets                                                                           |
+| Another key can't be loaded                                  | A retired key still needs its `provider`, `algorithm` and `public_key`                                                                |
+| Checkpoints were signed with a key that is not in the config | Add the key back with its `public_key`. Its private key is not needed                                                                 |
+| A key does not accept the signature of a stored checkpoint   | If its keys were replaced, put the old ones back and give the new pair an ID of its own. If not, run `php artisan chronicle:verify`   |
+| The signature of a stored checkpoint can't be verified       | Check the `public_key` of that key. A PEM needs real line breaks                                                                      |
+
+:::warning
+Never replace a key pair under the same ID. The checkpoints of the old pair can then no longer be verified. Give the new pair its own ID, as in [Rotate Signing Keys](./guide-rotate-signing-keys.md).
+:::
 
 ### Checkpoints
 
-| Warning                                                           | Fix                                                                   |
-|-------------------------------------------------------------------|-----------------------------------------------------------------------|
-| Entries have waited for a checkpoint for longer than `--max-age`  | [Schedule](./guide-schedule-checkpoints-exports.md) `chronicle:checkpoint`, with `--all-streams` if you use streams |
-| Checkpoints from before 1.11 are not backfilled                   | Run `php artisan chronicle:checkpoints:backfill`                      |
-| There are no entries yet, and the command is not in the schedule  | Schedule it, unless you run it in another way                         |
+| Warning                                                          | Fix                                                                                                                 |
+|------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------|
+| Entries have waited for a checkpoint for longer than `--max-age` | [Schedule](./guide-schedule-checkpoints-exports.md) `chronicle:checkpoint`, with `--all-streams` if you use streams |
+| Checkpoints from before 1.11 are not backfilled                  | Run `php artisan chronicle:checkpoints:backfill`                                                                    |
+| There are no entries yet, and the command is not in the schedule | Schedule it, unless you run it in another way                                                                       |
 
 The schedule only counts while there are no entries. If you run the command from system cron, it can't be seen, but the checkpoints it makes can.
 
@@ -102,37 +109,41 @@ The schedule only counts while there are no entries. If you run the command from
 | A stream with entries that old was never verified          | Schedule `chronicle:verify`, with `--all-streams` if you use streams      |
 | Nothing was verified yet, and the command is not scheduled | Schedule it, unless you run it in another way                             |
 
+On a [pruned](./pruning.md#verify-a-pruned-ledger) stream the fix says `chronicle:verify --resume`, as a plain run fails there.
+
 A failed verification stays a warning until the whole stream passes again. See [The last verification](./integrity-verification.md#the-last-verification).
 
 ### Anchoring
 
 Only when [anchoring](./anchoring.md) is on.
 
-| Result  |                                                            | Fix                                                           |
-|---------|------------------------------------------------------------|---------------------------------------------------------------|
-| Failure | No provider is configured, or one can't be loaded          | Correct `chronicle.anchoring.providers`                       |
-| Failure | The latest anchor of a provider failed                     | Run `php artisan chronicle:anchor:retry`. It prints the reason |
-| Warning | Older anchors failed                                       | The same                                                      |
-| Warning | Anchors have been pending for over an hour                 | Run `php artisan chronicle:anchor:retry --status=pending`     |
-| Warning | The newest checkpoint over an hour old has no anchor       | Check that a queue worker runs for the anchoring queue        |
+A provider that was added to an old ledger has no anchors yet, so it gives the last warning in this table until the first `chronicle:checkpoint --anchor`. Add `--all-streams` if you use streams.
+
+| Result  |                                                                  | Fix                                                                                                          |
+|---------|------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------|
+| Failure | No provider is configured, or one can't be loaded                | Correct `chronicle.anchoring.providers`                                                                      |
+| Failure | The latest anchor of a provider failed                           | Run `php artisan chronicle:anchor:retry`. It prints the reason                                               |
+| Warning | Older anchors failed                                             | The same                                                                                                     |
+| Warning | Anchors have been pending for over an hour                       | Run `php artisan chronicle:anchor:retry --status=pending`                                                    |
+| Warning | The newest checkpoint over an hour old of a stream has no anchor | Check that a queue worker runs for the anchoring queue, then run `php artisan chronicle:checkpoint --anchor` |
 
 ### Encryption
 
 When [encryption](./crypto-shredding.md) is on, or was on and keys of subjects are stored.
 
-| Failure                                  | Fix                                                                                         |
-|------------------------------------------|---------------------------------------------------------------------------------------------|
-| The encryption key can't be loaded       | Set `CHRONICLE_ENCRYPTION_KEY`                                                              |
-| It can't encrypt and decrypt             | Set `CHRONICLE_ENCRYPTION_KEY`, or check `chronicle.encryption.kek`                         |
-| It can't open a stored subject key       | Put back the key they were stored with. To change it, run `chronicle:encryption:rotate-kek` |
+| Failure                            | Fix                                                                                                                                                                          |
+|------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| The encryption key can't be loaded | Set `CHRONICLE_ENCRYPTION_KEY`                                                                                                                                               |
+| It can't encrypt and decrypt       | Set `CHRONICLE_ENCRYPTION_KEY`, or check `chronicle.encryption.kek`                                                                                                          |
+| It can't open a stored subject key | Put back the key it was stored with, and keep the current one too: newer subject keys may need it. To change the key, run `chronicle:encryption:rotate-kek` with the old one |
 
 ## What it does not do
 
-- It does not verify the ledger. Use [`chronicle:verify`](./integrity-verification.md).
+- It does not verify the ledger, only a few signatures. Use [`chronicle:verify`](./integrity-verification.md).
 - It changes nothing, and makes no test anchor.
 - It prints no keys.
 
-With [AWS KMS](./kms-aws.md) each run makes a few paid requests: one to sign, and with encryption one to encrypt, one to decrypt, and one for each key ID that stored subject keys have. They show up in CloudTrail.
+With [AWS KMS](./kms-aws.md) each run makes a few paid requests: one to sign, and with encryption one to encrypt, one to decrypt, and up to two for each key ID that stored subject keys have. They show up in CloudTrail.
 
 ## Write your own check
 

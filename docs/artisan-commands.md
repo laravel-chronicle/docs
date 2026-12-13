@@ -4,7 +4,7 @@ title: Artisan Commands
 
 # Artisan Commands
 
-Chronicle ships fifteen Artisan commands. All signatures below are verified against `src/Console/Commands/`.
+Chronicle ships these Artisan commands. All signatures below are verified against `src/Console/Commands/`.
 
 ## Quick reference
 
