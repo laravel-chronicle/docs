@@ -30,7 +30,7 @@ Verification is always **deliberate** - nothing verifies on a read or render pat
 
 The **Verify segment** bulk action reduces the selected rows to a `[min, max]` sequence span and calls core's `verifyEntryRange`, which anchors on the enclosing **signed checkpoints** - never on a selected row's stored hash. See [Scalable Verification](./scalable-verification.md#verify-an-entry-range).
 
-On a [pruned](./pruning.md#verify-a-pruned-ledger) ledger, *Verify chain* verifies what is left and says from which entry, since the plugin's v1.6 with core 1.18. Entries deleted from the front look the same as pruned ones.
+On a [pruned](./pruning.md#verify-a-pruned-ledger) ledger, *Verify chain* verifies what is left and says from which entry, since the plugin's v1.6 with core 1.18. That is the entry after the oldest one left, which nothing ties to the chain. Entries deleted from the front look the same as pruned ones.
 
 Chain and segment verifies covering more than `verification.queue_threshold` entries (default 1000) are dispatched to the queue and notify you on completion.
 
