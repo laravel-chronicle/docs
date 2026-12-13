@@ -34,14 +34,14 @@ Three fields are required. Missing any one throws an exception at `commit()` tim
 
 ### `actor(mixed $actor)`
 
-Sets the actor responsible for the action. Accepts an Eloquent model, any object resolvable by your `ReferenceResolver`, or a string.
+Sets the actor responsible for the action. Accepts an Eloquent model, any object resolvable by your `ReferenceResolver`, a `Reference` (since v1.18), or the string `'system'`.
 
-The string `'system'` is a special case - it records as type `system` / id `system` without going through the resolver:
+`'system'` records as type `system` / id `system` without going through the resolver. Any other string throws an `InvalidArgumentException`. For an actor that is not an object of your application, pass a `Chronicle\Support\Reference` with its type and id:
 
 ```php
-->actor($user)          // Eloquent model
-->actor('system')       // built-in system actor
-->actor('cli-worker')   // arbitrary string (resolved as-is)
+->actor($user)                            // Eloquent model
+->actor('system')                         // built-in system actor
+->actor(new Reference('cli', 'worker'))   // used as it is
 ```
 
 ### `action(string $action)`
@@ -58,7 +58,7 @@ The built-in `ActionValidator` enforces a maximum byte length (default 255, conf
 
 ### `subject(mixed $subject)`
 
-Sets the entity the action was performed on. Accepts the same types as `actor()`:
+Sets the entity the action was performed on. Accepts the same types as `actor()`, except `'system'`:
 
 ```php
 ->subject($order)
@@ -185,6 +185,7 @@ Chronicle::record()
 ## See also
 
 - [Auditing Eloquent Models](./auditing-eloquent-models.md) - automatic recording with `HasChronicle`
+- [Auditing Auth Events](./auditing-auth-events.md) - logins, failed logins and password resets
 - [Diff Engine](./diff-engine.md) - diff structure details
 - [Transactions](./transactions.md) - grouping entries under a correlation id
 - [Testing Helpers](./testing-helpers.md) - asserting entries in tests

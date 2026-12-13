@@ -49,6 +49,8 @@ Each table lists what a control asks for in short, what Chronicle contributes, a
 
 | Requirement | Chronicle contributes | You still own |
 |---|---|---|
+| **10.2.1.4** Invalid access attempts are logged | Failed logins and lockouts, with [auth events](./auditing-auth-events.md) on | Access that Laravel's auth events don't cover, such as API tokens, and attempts stopped by the `throttle` middleware |
+| **10.2.1.5** Changes to identification and authentication credentials are logged | Registrations and password resets, with [auth events](./auditing-auth-events.md) on | Other credential changes: role changes, disabled or deleted accounts, password changes in a profile form |
 | **10.2.2** Each event records user, event type, date and time, success or failure, origin, and affected resource | Actor, action, subject and UTC timestamp on every entry. Origin through `RequestContextResolver` (IP, user agent) | Recording failures as well as successes (in the action name or metadata), and logging every event 10.2.1 lists |
 | **10.3.2** Audit log files are protected to prevent modifications by individuals | Detection of any modification | Prevention: restrict who can write to the audit database. A [dedicated audit database](./guide-dedicated-audit-database.md) helps |
 | **10.3.3** Logs are promptly backed up to a central server or media that is difficult to modify | Scheduled signed exports to storage outside the app. Checkpoint digests anchored to S3 Object Lock | Export frequency (how prompt "promptly" is), the target storage |

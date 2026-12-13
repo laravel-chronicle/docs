@@ -256,6 +256,34 @@ The default set contains Chronicle's built-in validators. Each extension must im
 
 Remove a built-in validator from this array to disable it. Add your own classes to extend or replace validation logic.
 
+## `auth_events`
+
+Records Laravel's authentication events. Off by default. See [Auditing Auth Events](./auditing-auth-events.md).
+
+```php
+'auth_events' => [
+    'enabled'     => env('CHRONICLE_AUTH_EVENTS', false),
+    'events'      => [
+        Login::class,
+        Logout::class,
+        Failed::class,
+        Lockout::class,
+        PasswordReset::class,
+        Registered::class,
+        Verified::class,
+    ],
+    'identifiers' => [],
+],
+```
+
+| Key           | Env var                   | Default   | Description                                                                                  |
+|---------------|---------------------------|-----------|----------------------------------------------------------------------------------------------|
+| `enabled`     | `CHRONICLE_AUTH_EVENTS`   | `false`   | Set to `true` to record the events below                                                     |
+| `events`      | *(PHP array, no env var)* | All seven | The `Illuminate\Auth\Events` classes to record                                               |
+| `identifiers` | *(PHP array, no env var)* | `[]`      | Login fields to keep from failed logins and lockouts, such as `['email']`. Personal data      |
+
+Added in v1.18.
+
 ## `ui`
 
 Chronicle ships an optional read-only Blade interface. It is disabled by default.
