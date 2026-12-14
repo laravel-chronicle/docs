@@ -7,13 +7,20 @@ description: What's planned for Laravel Chronicle - now, next and later - and ho
 
 What's planned for Chronicle, in three horizons. Live status for every item is on the [Roadmap board](https://github.com/orgs/laravel-chronicle/projects/3/views/6). To push something up or suggest something new, reply in the [roadmap discussion](https://github.com/laravel-chronicle/core/discussions/104). A real use case moves an item up.
 
-_Last updated: 13 December 2026._
+_Last updated: 14 December 2026._
 
 ## Principles
 
 - **Verification stays free.** Integrity, verification and security fixes are always in core, under the MIT license.
 - **Core stays lean.** Features that need a third-party SDK or are used once live in their own packages.
 - **Built on request.** Adapters for more clouds are built when someone needs them.
+
+## Shipped in core 1.19 and kms-aws 1.3.0 (14 December 2026)
+
+| Item | What it gives you |
+|---|---|
+| **[KMS keys in the doctor](./kms-aws.md#doctor)** ([kms-aws#6](https://github.com/laravel-chronicle/kms-aws/issues/6)) | `chronicle:doctor` checks that each KMS key can be reached, is enabled and is of the right kind |
+| **[Wrapped keys bound to their subject](./kms-aws.md#bind-wrapped-keys-to-their-subject-optional)** ([kms-aws#8](https://github.com/laravel-chronicle/kms-aws/issues/8)) | Opt-in: a wrapped key only opens for its own subject, and CloudTrail shows which subject each KMS call was for |
 
 ## Shipped in 1.18 (13 December 2026)
 
@@ -29,7 +36,7 @@ _Last updated: 13 December 2026._
 
 | Item | What it gives you |
 |---|---|
-| **Doctor checks for the adapters** ([kms-aws#6](https://github.com/laravel-chronicle/kms-aws/issues/6), [anchor-s3#4](https://github.com/laravel-chronicle/anchor-s3/issues/4)) | `chronicle:doctor` also checks the KMS keys and the S3 bucket and its IAM setup |
+| **Doctor check for S3 anchoring** ([anchor-s3#4](https://github.com/laravel-chronicle/anchor-s3/issues/4)) | `chronicle:doctor` also checks the S3 bucket and its IAM setup |
 | **[Import from `spatie/laravel-activitylog`](https://github.com/laravel-chronicle/core/issues/275)** | A separate package that moves existing activity log history into Chronicle |
 
 ## Next (January - March 2027)
