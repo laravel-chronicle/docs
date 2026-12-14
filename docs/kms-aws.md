@@ -12,14 +12,22 @@ title: AWS KMS Adapter
 ## Requirements
 
 - PHP 8.2+, `ext-openssl`
-- `laravel-chronicle/core` ^1.10
+- `laravel-chronicle/core` ^1.12
 - `aws/aws-sdk-php` ^3.0
 
 ```bash
 composer require laravel-chronicle/kms-aws
 ```
 
-The package auto-discovers `KmsAwsServiceProvider`, which binds a default `Aws\Kms\KmsClient` from `AWS_DEFAULT_REGION` and standard AWS credentials. Its own config (`chronicle-kms.php`) holds only the region.
+The package auto-discovers `KmsAwsServiceProvider`, which binds a default `Aws\Kms\KmsClient` from `AWS_DEFAULT_REGION` and standard AWS credentials. Its own config (`chronicle-kms.php`) shapes that client. Every key has a default, so you can leave it alone:
+
+| Key | Env var | Default |
+|---|---|---|
+| `region` | `AWS_DEFAULT_REGION` | `us-east-1` |
+| `endpoint` | `CHRONICLE_KMS_ENDPOINT` | unset: the SDK derives it from the region. Set it for LocalStack or a KMS FIPS endpoint. |
+| `version` | `CHRONICLE_KMS_VERSION` | `latest` |
+
+To change the file itself, publish it with `php artisan vendor:publish --tag=chronicle-kms-config` (kms-aws 1.3.0 or later). Credentials never come from this config: they follow the standard AWS credential chain. For anything else, re-bind `Aws\Kms\KmsClient` in your `AppServiceProvider`.
 
 ## Signing with KMS
 
