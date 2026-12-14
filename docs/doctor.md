@@ -143,7 +143,7 @@ When [encryption](./crypto-shredding.md) is on, or was on and keys of subjects a
 - It changes nothing, and makes no test anchor.
 - It prints no keys.
 
-With [AWS KMS](./kms-aws.md) each run makes a few paid requests: one to sign, and with encryption one to encrypt, one to decrypt, and up to two for each key ID that stored subject keys have. They show up in CloudTrail.
+With [AWS KMS](./kms-aws.md) each run makes a few paid requests: one to sign, and with encryption one to encrypt, one to decrypt, and up to two for each key ID that stored subject keys have. The kms-aws check adds one `DescribeKey` for each KMS key it checks. They show up in CloudTrail.
 
 ## Write your own check
 
