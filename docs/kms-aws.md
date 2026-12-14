@@ -12,7 +12,7 @@ title: AWS KMS Adapter
 ## Requirements
 
 - PHP 8.2+, `ext-openssl`
-- `laravel-chronicle/core` ^1.12
+- `laravel-chronicle/core` ^1.19 (kms-aws 1.2.0 and earlier: ^1.12)
 - `aws/aws-sdk-php` ^3.0
 
 ```bash
@@ -118,7 +118,7 @@ Required IAM actions on the KEK: `kms:Encrypt`, `kms:Decrypt`, and `kms:Describe
 
 By default a wrapped DEK carries no KMS encryption context. With subject binding on, every wrap and unwrap passes the subject as encryption context. CloudTrail then logs which subject's key each `Encrypt` and `Decrypt` touched.
 
-Requires kms-aws with `laravel-chronicle/core` 1.19 or later. Turn it on in the KEK block:
+Requires kms-aws 1.3.0 or later. Turn it on in the KEK block:
 
 ```php
 'kek' => [
