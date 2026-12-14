@@ -184,6 +184,31 @@ With KMS, wrapped DEKs are protected outside the app and the raw KEK never lives
 in your environment. Required IAM actions on the KEK: `kms:Encrypt`,
 `kms:Decrypt`.
 
+kms-aws can also bind each wrapped DEK to its subject with a KMS encryption
+context, so CloudTrail shows whose key was used. It is opt-in and needs core
+1.19 or later. See [AWS KMS Adapter](./kms-aws.md#bind-wrapped-keys-to-their-subject-optional).
+
+## Custom KEK providers
+
+A KEK provider implements `Chronicle\Contracts\KeyEncryptionProvider`:
+
+- `wrap(string $dek): string`
+- `unwrap(string $wrapped): string`
+- `kekId(): string`
+
+A provider that can use the subject a key belongs to also implements
+`Chronicle\Contracts\SubjectBoundKeyEncryptionProvider` (core 1.19 or later):
+
+- `wrapFor(string $dek, string $subjectType, string $subjectId): string`
+- `unwrapFor(string $wrapped, string $subjectType, string $subjectId): string`
+
+The interface is optional. Providers without it are called exactly as before.
+
+- The subject key manager, `chronicle:encryption:rotate-kek` and `chronicle:doctor` call `wrapFor()` and `unwrapFor()` with the subject stored in each key row.
+- The values are the row's stored `subject_type` and `subject_id`, whichever form the lookup matched.
+- A bound provider can use them as KMS encryption context or any other binding.
+- Rotation unwraps each row with its own subject, so the stored values must never be edited.
+
 ## Rotating the KEK
 
 Rotating the KEK re-wraps every active DEK under a new key. It never touches
@@ -194,7 +219,7 @@ php artisan chronicle:encryption:rotate-kek --old-key=<previous base64 KEK> --ol
 ```
 
 The **new** KEK is the one in your current config; `--old-key` is the previous
-base64 KEK. Rotation is chunked and idempotent (rows already on the new `kek_id`
+base64 KEK. For the KMS provider, `--old-key` is the key ARN or id. Rotation is chunked and idempotent (rows already on the new `kek_id`
 are skipped; erased subjects are skipped).
 
 ## Backfilling existing entries
