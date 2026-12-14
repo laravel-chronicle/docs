@@ -209,6 +209,17 @@ The interface is optional. Providers without it are called exactly as before.
 - A bound provider can use them as KMS encryption context or any other binding.
 - Rotation unwraps each row with its own subject, so the stored values must never be edited.
 
+Mark the plaintext DEK parameter `#[\SensitiveParameter]` in `wrap()` and `wrapFor()`:
+
+```php
+public function wrap(#[\SensitiveParameter] string $dek): string
+```
+
+- Unless `zend.exception_ignore_args` is on, PHP keeps function arguments in exception traces, so a failure while wrapping puts the DEK in the logs and in error trackers.
+- PHP does not carry the attribute over from the interface. Each implementation needs it.
+- Core marks its own DEK parameters since 1.19.1 ([GHSA-3pv4-95w2-273g](https://github.com/laravel-chronicle/core/security/advisories/GHSA-3pv4-95w2-273g)).
+- In production, also set `zend.exception_ignore_args = On`, as `php.ini-production` does. It is off when no php.ini sets it, for example in the official Docker images.
+
 ## Rotating the KEK
 
 Rotating the KEK re-wraps every active DEK under a new key. It never touches
