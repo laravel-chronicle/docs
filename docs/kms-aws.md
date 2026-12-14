@@ -112,7 +112,7 @@ use Chronicle\KmsAws\KmsKeyEncryptionProvider;
 ],
 ```
 
-Required IAM actions on the KEK: `kms:Encrypt`, `kms:Decrypt`. The `KmsClient` is resolved from the container, so no extra wiring is needed beyond installing this package.
+Required IAM actions on the KEK: `kms:Encrypt`, `kms:Decrypt`, and `kms:DescribeKey` for `chronicle:doctor`. The `KmsClient` is resolved from the container, so no extra wiring is needed beyond installing this package.
 
 ### Bind wrapped keys to their subject (optional)
 
@@ -205,7 +205,7 @@ Deny `Decrypt` on the KEK for the app role unless the call carries the Chronicle
 - An `Allow` with this condition would not help: the default key policy and IAM policies on the role still allow `Decrypt` without context. Use `Deny`.
 - `StringNotEquals` also matches when the key is absent, so every `Decrypt` without the purpose is denied.
 - Add it only after the flag is on and every row was re-wrapped. Legacy rows can no longer be unwrapped under it.
-- Before adding it, confirm no unbound active rows remain. This must return 0:
+- Before adding it, confirm no unbound active rows remain. `php artisan chronicle:doctor` warns while any remain. Or run this query, which must return 0:
 
 ```sql
 SELECT count(*) FROM chronicle_subject_keys
@@ -215,6 +215,16 @@ WHERE status = 'active' AND wrapped_dek IS NOT NULL AND wrapped_dek NOT LIKE 'km
 - The table name is `chronicle_subject_keys` unless you changed `chronicle.tables.subject_keys` (env `CHRONICLE_TABLE_SUBJECT_KEYS`).
 - With the flag off, the doctor's round trip is unbound and is denied too.
 - It covers `Decrypt` only. `Encrypt` calls (plain `wrap()`, wraps with the flag off) are not restricted by it.
+
+## Doctor
+
+[`chronicle:doctor`](./doctor.md) also checks the KMS keys, under the heading "AWS KMS". For every signing key on `AwsKmsSigningProvider` and for a KEK on `KmsKeyEncryptionProvider`, it calls `DescribeKey` once and fails a key that:
+
+- can't be reached with the current credentials, region and permissions (it shows the AWS error code),
+- is not enabled, for example disabled or pending deletion,
+- is of the wrong kind: signing needs `SIGN_VERIFY` with `ECC_NIST_P256`, the KEK needs `ENCRYPT_DECRYPT` with `SYMMETRIC_DEFAULT`.
+
+With `subject_context` on, it also warns while active subject keys are not bound to their subject yet. Nothing is reported for a provider you don't use. The check needs `kms:DescribeKey` on each key and changes nothing.
 
 ## See also
 
