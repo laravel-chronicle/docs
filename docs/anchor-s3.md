@@ -77,6 +77,7 @@ Enable anchoring and register the provider in `config/chronicle.php`:
             'prefix'      => 'chronicle/anchors', // optional (default 'chronicle/anchors')
             'mode'        => 'GOVERNANCE',         // or 'COMPLIANCE'; unset means GOVERNANCE
             'retain_days' => env('CHRONICLE_S3_ANCHOR_RETAIN_DAYS', 3650), // optional (default 3650)
+            'max_delay_days' => 7,             // optional (default 7), see "How it works"
         ],
     ],
 ],
@@ -97,6 +98,9 @@ On the anchor bucket (object ARN `arn:aws:s3:::my-chronicle-anchors/*` and the b
 | `s3:GetObject`          | `verify()` | Re-read the object                     |
 | `s3:GetObjectVersion`   | `verify()` | Read the exact `VersionId`             |
 | `s3:GetObjectRetention` | `verify()` | Confirm lock metadata is present       |
+| `s3:ListBucketVersions` | `verify()` | Find every version of the anchor's key (bucket ARN) |
+
+anchor-s3 1.2.0 and later need `s3:ListBucketVersions`. Without it every S3 anchor fails verification.
 
 For [`chronicle:doctor`](#doctor), also `s3:GetBucketVersioning` and `s3:GetBucketObjectLockConfiguration` on the bucket ARN.
 
@@ -105,9 +109,18 @@ Grant **no** `s3:DeleteObject*` - anchors are write-once by design.
 ## How it works
 
 - `anchor()` -> `PutObject` of the digest with `ObjectLockMode` and `ObjectLockRetainUntilDate`. The receipt records `reference = "bucket/key@versionId"` and `proof = ETag`.
-- `verify()` -> `GetObject` of that exact version; it passes only if the stored bytes equal the recomputed digest, the lock metadata is present, **and** the ETag matches.
+- `verify()` -> `ListObjectVersions` of the checkpoint's key, then `GetObject` of each version. It passes only if:
+  - the receipt names the configured bucket and the checkpoint's own key, `<prefix>/<checkpoint id>.digest`,
+  - every version of that key holds the recomputed digest under a lock, and the receipt names one of them, with a matching ETag,
+  - the first version was written no earlier than 5 minutes before the checkpoint's `created_at`, and no later than `max_delay_days` (default 7) after it.
 
-Unlike the core RFC 3161 anchor, `verify()` makes **one S3 read** - it is *not* offline. That is the deliberate trade for an independent, account-isolated trust domain. A checkpoint whose object no longer attests its current digest is reported as `anchor_invalid`, never silently passed.
+Object Lock keeps every version of a key, but it doesn't stop new ones. Someone who rewrites the ledger, re-signs it and can write to the bucket could add a version holding the new digest and point the anchor at it. The first version still holds the original digest, so the anchor fails. Before anchor-s3 1.2.0 only the version named in the receipt was checked ([GHSA-qw6r-rhgq-5g5v](https://github.com/laravel-chronicle/anchor-s3/security/advisories/GHSA-qw6r-rhgq-5g5v)).
+
+The time window covers the other way in: checkpoints deleted and made again under new ids, then anchored. An anchor written after the window doesn't verify, also when `chronicle:anchor:retry` wrote it after a long outage. Set `max_delay_days` above the longest time anchoring may be down, and no higher: checkpoints younger than the window can still be replaced that way.
+
+Keep `bucket` and `prefix` as they are. Anchors are verified against the current ones, so anchors written under an old bucket or prefix no longer verify.
+
+Unlike the core RFC 3161 anchor, `verify()` makes **one S3 list call and one read per version**, usually one - it is *not* offline. That is the deliberate trade for an independent, account-isolated trust domain. A checkpoint whose object no longer attests its current digest is reported as `anchor_invalid`, never silently passed.
 
 ## Verifying
 
@@ -118,17 +131,18 @@ php artisan chronicle:anchor:verify
 
 ## Doctor
 
-With anchor-s3 1.2.0 or later, [`chronicle:doctor`](./doctor.md) also checks each provider on `S3ObjectLockAnchor`, under the heading "S3 Object Lock". It calls `GetBucketVersioning` and `GetObjectLockConfiguration` once for each bucket, and fails a bucket that:
+With anchor-s3 1.2.0 or later, [`chronicle:doctor`](./doctor.md) also checks each provider on `S3ObjectLockAnchor`, under the heading "S3 Object Lock". It calls `GetBucketVersioning`, `GetObjectLockConfiguration` and `ListObjectVersions` once for each bucket, and fails a bucket that:
 
 - can't be reached with the current credentials, region and permissions, or does not exist (it shows the AWS error code, never the AWS message),
 - has versioning off or suspended,
-- has Object Lock off.
+- has Object Lock off,
+- can't have its object versions listed, which `verify()` needs.
 
 More:
 
-- It reports the mode and days the provider locks anchors with, and warns when `mode` or `retain_days` is set to a value the provider does not take and so falls back to the default: a lowercase `compliance`, or a `retain_days` that is not a whole number above 0.
+- It reports the mode and days the provider locks anchors with, and its `max_delay_days`. It warns when `mode`, `retain_days` or `max_delay_days` is set to a value the provider does not take and so falls back to the default: a lowercase `compliance`, or a number of days that is not a whole number above 0.
 - Nothing is checked while anchoring is off. A provider that can't be loaded, for example one without a bucket, is reported under "Anchoring".
-- The check needs `s3:GetBucketVersioning` and `s3:GetBucketObjectLockConfiguration` on the bucket, and writes nothing.
+- The check needs `s3:GetBucketVersioning`, `s3:GetBucketObjectLockConfiguration` and `s3:ListBucketVersions` on the bucket, and writes nothing.
 
 ## See also
 

@@ -42,12 +42,19 @@ A provider implements `name()`, `anchor()`, and `verify()`, and is resolved from
             'provider' => \Chronicle\Anchoring\Rfc3161TimestampAnchor::class,
             'tsa_url' => env('CHRONICLE_TSA_URL'),
             'tsa_certificate' => env('CHRONICLE_TSA_CERTIFICATE'), // path to the TSA CA PEM
+            'max_delay_days' => 7, // optional (default 7)
         ],
     ],
 ],
 ```
 
 Verifying a token needs the `openssl` CLI; creating one needs only HTTP access to the TSA.
+
+A TSA timestamps whatever it is sent, so `verify()` also checks when the token was issued: its time, signed by the TSA, must be between 5 minutes before the checkpoint's `created_at` and `max_delay_days` (default 7) after it. Without that, someone who rewrites the ledger and re-signs it could get fresh tokens for the new digests. Before Chronicle 1.20 the time was not checked ([GHSA-hgxr-g4mm-6q99](https://github.com/laravel-chronicle/core/security/advisories/GHSA-hgxr-g4mm-6q99)).
+
+A token issued after the window doesn't verify, also when `chronicle:anchor:retry` got it after a long outage. Set `max_delay_days` above the longest time anchoring may be down, and no higher.
+
+Unlike an S3 Object Lock anchor, a token is not kept outside the database. A rewrite that also moves each checkpoint's `created_at` to the time of the rewrite still gets tokens that pass. The time check makes a rewritten history look recently made; it can't show that an older one existed. For that, anchor to S3 Object Lock as well.
 
 ### S3 Object Lock anchor (adapter)
 

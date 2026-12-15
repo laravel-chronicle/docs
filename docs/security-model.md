@@ -147,8 +147,8 @@ Chronicle v1.11 closes this with **external anchoring**: a small per-checkpoint 
 
 Anchoring moves the trust root *outside* the app, but each provider roots it somewhere specific:
 
-- **RFC 3161 TSA** - you trust the timestamp authority's signing certificate and CA. Verification is offline; defeating it requires forging the TSA's signature.
-- **S3 Object Lock** - you trust an AWS account and bucket the application cannot delete from. In `COMPLIANCE` mode not even the AWS root account can shorten retention, and the app's database credentials cannot alter a locked object.
+- **RFC 3161 TSA** - you trust the timestamp authority's signing certificate and CA. Verification is offline. The token proves the digest existed at the token's time, which must be within `max_delay_days` of the checkpoint. The token itself lives in your database, so a rewrite that also moves checkpoint times to the present gets fresh tokens that pass; see [Anchoring](./anchoring.md#rfc-3161-timestamp-anchor-core).
+- **S3 Object Lock** - you trust an AWS account and bucket the application cannot delete from. In `COMPLIANCE` mode not even the AWS root account can shorten retention, and the app's database credentials cannot alter a locked object. Verification checks the first version of the checkpoint's key, which the lock keeps, so a rewrite with the same checkpoint ids fails even if new versions are written.
 - **NullAnchor** - stores the digest in the same database; it provides **no** external trust and is for tests/dev only.
 
 Choose a provider whose trust domain is genuinely independent of whoever could compromise your ledger.
