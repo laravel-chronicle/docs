@@ -82,6 +82,8 @@ On the anchor bucket (object ARN `arn:aws:s3:::my-chronicle-anchors/*` and the b
 | `s3:GetObjectVersion`   | `verify()` | Read the exact `VersionId`             |
 | `s3:GetObjectRetention` | `verify()` | Confirm lock metadata is present       |
 
+For [`chronicle:doctor`](#doctor), also `s3:GetBucketVersioning` and `s3:GetBucketObjectLockConfiguration` on the bucket ARN.
+
 Grant **no** `s3:DeleteObject*` - anchors are write-once by design.
 
 ## How it works
@@ -97,6 +99,20 @@ Unlike the core RFC 3161 anchor, `verify()` makes **one S3 read** - it is *not* 
 php artisan chronicle:verify --checkpoints-only --anchors
 php artisan chronicle:anchor:verify
 ```
+
+## Doctor
+
+With anchor-s3 1.2.0 or later, [`chronicle:doctor`](./doctor.md) also checks each provider on `S3ObjectLockAnchor`, under the heading "S3 Object Lock". It calls `GetBucketVersioning` and `GetObjectLockConfiguration` once for each bucket, and fails a bucket that:
+
+- can't be reached with the current credentials, region and permissions, or does not exist (it shows the AWS error code, never the AWS message),
+- has versioning off or suspended,
+- has Object Lock off.
+
+More:
+
+- It reports the mode and days the provider locks anchors with, and warns when `mode` or `retain_days` is set to a value the provider does not take and so falls back to the default: a lowercase `compliance`, or a `retain_days` read with `env()`, which is a string. Cast it: `(int) env('CHRONICLE_S3_ANCHOR_RETAIN_DAYS', 3650)`.
+- Nothing is checked while anchoring is off. A provider that can't be loaded, for example one without a bucket, is reported under "Anchoring".
+- The check needs `s3:GetBucketVersioning` and `s3:GetBucketObjectLockConfiguration` on the bucket, and writes nothing.
 
 ## See also
 
