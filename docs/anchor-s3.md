@@ -20,9 +20,16 @@ composer require laravel-chronicle/anchor-s3
 
 The package auto-registers `AnchorS3ServiceProvider`, which binds a default `Aws\S3\S3Client` from `AWS_DEFAULT_REGION` and standard AWS credentials. Its own config (`chronicle-anchor-s3.php`) holds only the region; bucket, mode, and retention come from the provider entry below.
 
+## Choosing a retention mode
+
+- **`GOVERNANCE`** (default) - a principal with `s3:BypassGovernanceRetention` can shorten or remove the retention. Start with this mode, and use only this one while you evaluate the package or run anything you may want to clean up.
+- **`COMPLIANCE`** - no one, including the AWS account root user, can shorten or remove the retention until it expires. This is the mode for a regulated production setup, such as a SOC 2 profile. Never point it at a test bucket: an object with a ten-year COMPLIANCE retention is billed and can't be deleted for ten years.
+
+Any `mode` other than the exact string `COMPLIANCE` means `GOVERNANCE`, so a typo falls back to the mode you can undo. Before anchor-s3 1.1.0 the default was `COMPLIANCE`.
+
 ## Bucket setup (one-time)
 
-Object Lock can only be enabled **at bucket creation** and requires versioning:
+Object Lock needs a versioned bucket. Create the bucket with Object Lock, which turns versioning on too:
 
 ```bash
 aws s3api create-bucket \
@@ -30,15 +37,17 @@ aws s3api create-bucket \
   --object-lock-enabled-for-bucket \
   --region eu-west-1 \
   --create-bucket-configuration LocationConstraint=eu-west-1
+```
 
-# Optional default retention; per-object retain-until still applies.
+A default retention rule on the bucket is optional: the adapter sets the retention on every object it writes. If you set one in COMPLIANCE mode, be sure it is the bucket you mean:
+
+```bash
+# Production only. COMPLIANCE retention on these objects can't be removed by anyone
+# until it expires. Don't run this on a bucket you may want to delete.
 aws s3api put-object-lock-configuration \
   --bucket my-chronicle-anchors \
   --object-lock-configuration '{"ObjectLockEnabled":"Enabled","Rule":{"DefaultRetention":{"Mode":"COMPLIANCE","Days":3650}}}'
 ```
-
-- **`COMPLIANCE`** (default) - no one, including the root account, can delete or shorten retention until it expires. Use for regulated / SOC 2 profiles.
-- **`GOVERNANCE`** - principals with `s3:BypassGovernanceRetention` can override the lock.
 
 ## Registration
 
@@ -52,8 +61,8 @@ Enable anchoring and register the provider in `config/chronicle.php`:
             'provider'    => \Chronicle\AnchorS3\S3ObjectLockAnchor::class,
             'bucket'      => env('CHRONICLE_S3_ANCHOR_BUCKET'),
             'prefix'      => 'chronicle/anchors', // optional (default 'chronicle/anchors')
-            'mode'        => 'COMPLIANCE',         // or 'GOVERNANCE'
-            'retain_days' => 3650,                 // optional
+            'mode'        => 'GOVERNANCE',         // or 'COMPLIANCE'; unset means GOVERNANCE
+            'retain_days' => 3650,                 // optional (default 3650)
         ],
     ],
 ],
