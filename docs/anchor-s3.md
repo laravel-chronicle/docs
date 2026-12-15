@@ -18,7 +18,21 @@ See [External Anchoring](./anchoring.md#the-anchored-value) for what the digest 
 composer require laravel-chronicle/anchor-s3
 ```
 
-The package auto-registers `AnchorS3ServiceProvider`, which binds a default `Aws\S3\S3Client` from `AWS_DEFAULT_REGION` and standard AWS credentials. Its own config (`chronicle-anchor-s3.php`) holds only the region; bucket, mode, and retention come from the provider entry below.
+The package auto-registers `AnchorS3ServiceProvider`, which binds a default `Aws\S3\S3Client` from `AWS_DEFAULT_REGION` and standard AWS credentials. Its own config (`chronicle-anchor-s3.php`) shapes that client; bucket, mode, and retention come from the provider entry below. Every key has a default:
+
+| Key | Env var | Default |
+|---|---|---|
+| `region` | `AWS_DEFAULT_REGION` | `us-east-1` |
+| `connect_timeout` | `CHRONICLE_S3_ANCHOR_CONNECT_TIMEOUT` | `2` seconds to connect (anchor-s3 1.2.0 or later) |
+| `timeout` | `CHRONICLE_S3_ANCHOR_TIMEOUT` | `5` seconds for a whole request (anchor-s3 1.2.0 or later) |
+
+About the timeouts:
+
+- Without them an S3 call that hangs blocks its caller with no limit: a queue worker anchoring a checkpoint, `chronicle:verify --anchors`, or `chronicle:doctor` in a deploy script. Before 1.2.0 the client had no timeouts.
+- The SDK retries a failed call, so one call can take a few times the timeout.
+- Decimals are fine. `0` turns a timeout off. An empty value means the default. Anything else, a negative number included, stops the client from being built, and `chronicle:doctor` names the setting.
+
+Credentials never come from this config: they follow the standard AWS credential chain. For anything else, re-bind `Aws\S3\S3Client` in your `AppServiceProvider`.
 
 ## Choosing a retention mode
 
@@ -62,11 +76,13 @@ Enable anchoring and register the provider in `config/chronicle.php`:
             'bucket'      => env('CHRONICLE_S3_ANCHOR_BUCKET'),
             'prefix'      => 'chronicle/anchors', // optional (default 'chronicle/anchors')
             'mode'        => 'GOVERNANCE',         // or 'COMPLIANCE'; unset means GOVERNANCE
-            'retain_days' => 3650,                 // optional (default 3650)
+            'retain_days' => env('CHRONICLE_S3_ANCHOR_RETAIN_DAYS', 3650), // optional (default 3650)
         ],
     ],
 ],
 ```
+
+`retain_days` takes an int or a string of digits, so a value from `env()` works (anchor-s3 1.2.0 or later; before, a string fell back to 3650 days). Anything else, such as `0` or `36.5`, means the default.
 
 New checkpoints are then anchored automatically on the queue, or on demand with `chronicle:checkpoint --anchor`. Retry outstanding anchors with `chronicle:anchor:retry`.
 
@@ -110,7 +126,7 @@ With anchor-s3 1.2.0 or later, [`chronicle:doctor`](./doctor.md) also checks eac
 
 More:
 
-- It reports the mode and days the provider locks anchors with, and warns when `mode` or `retain_days` is set to a value the provider does not take and so falls back to the default: a lowercase `compliance`, or a `retain_days` read with `env()`, which is a string. Cast it: `(int) env('CHRONICLE_S3_ANCHOR_RETAIN_DAYS', 3650)`.
+- It reports the mode and days the provider locks anchors with, and warns when `mode` or `retain_days` is set to a value the provider does not take and so falls back to the default: a lowercase `compliance`, or a `retain_days` that is not a whole number above 0.
 - Nothing is checked while anchoring is off. A provider that can't be loaded, for example one without a bucket, is reported under "Anchoring".
 - The check needs `s3:GetBucketVersioning` and `s3:GetBucketObjectLockConfiguration` on the bucket, and writes nothing.
 
