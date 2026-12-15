@@ -93,6 +93,7 @@ In addition to the entry-level reasons (`payload_hash_mismatch`, `chain_hash_mis
 | `anchor_invalid`           | A checkpoint in scope has no valid external anchor (missing or invalid) |
 | `anchor_without_checkpoint` | A provider's own record (S3 Object Lock) holds an anchor whose checkpoint is gone (v1.20) |
 | `anchor_index_unreadable`  | A provider's own record of anchors could not be listed (v1.20)          |
+| `nothing_bound`            | `verifyRetained()` on a stream pruned to its checkpoint head: nothing the chain binds is left to verify until the next entry is recorded (v1.21) |
 
 ## Checkpoint cadence
 
