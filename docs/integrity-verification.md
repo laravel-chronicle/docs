@@ -34,6 +34,7 @@ Full verification can fail with:
 - `unknown_key` - no key in `chronicle.signing.keys` has the checkpoint's algorithm and key id
 - `key_unusable` (v1.18) - the key is there but cannot verify, for example with an empty or broken `public_key`. The signature could not be checked, so this is not `checkpoint_signature_invalid`: the data may be fine. `failureDetail()` on the result, and the command's `Reason:` line, name the key and say why
 - `stream_mismatch` (v1.18) - an entry or its checkpoint belongs to another [stream](./streams.md)
+- `nothing_bound` (v1.21) - from `verifyRetained()` only: a [pruned](./pruning.md#verify-a-pruned-ledger) stream has nothing after its first entry after the gap, so nothing the chain binds is left to verify until the next entry is recorded. It is still a failure, as nothing was verified
 
 The command also reports the entry id where corruption begins.
 
