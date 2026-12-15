@@ -91,6 +91,8 @@ In addition to the entry-level reasons (`payload_hash_mismatch`, `chain_hash_mis
 | `checkpoint_head_mismatch` | A checkpoint's `chain_hash` does not match its head entry               |
 | `segment_discontinuous`    | A verified segment does not join its starting checkpoint                |
 | `anchor_invalid`           | A checkpoint in scope has no valid external anchor (missing or invalid) |
+| `anchor_without_checkpoint` | A provider's own record (S3 Object Lock) holds an anchor whose checkpoint is gone (v1.20) |
+| `anchor_index_unreadable`  | A provider's own record of anchors could not be listed (v1.20)          |
 
 ## Checkpoint cadence
 

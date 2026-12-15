@@ -86,6 +86,8 @@ See the dedicated [S3 Object Lock Adapter](./anchor-s3.md) page for bucket setup
 
 A checkpoint with no valid anchor is reported as `anchor_invalid` - never silently passed.
 
+A provider that keeps its own record outside the database (an `IndexedAnchorProvider`, such as the S3 Object Lock adapter from 1.2) is checked from that record by checkpoint id, and its anchor rows are not looked at. `chronicle:verify --anchors` also lists that record, and fails with `anchor_without_checkpoint` on an anchor whose checkpoint is gone, or with `anchor_index_unreadable` when it can't be listed. Checkpoints known to be gone, such as after a database restore, go in the provider's `missing_checkpoints` config. Providers whose proof is stored in the database, such as RFC 3161, are checked from their `anchored` rows.
+
 ## See also
 
 - [Verification events](./events.md#verification-events-v118) - be told when an anchor does not verify (v1.18)

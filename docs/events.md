@@ -171,7 +171,7 @@ They carry ids, codes and counts, never the content of an entry. They are safe t
 |----------------|-----------------------|--------|--------------------------------------------------------------------------|
 | `$checked`     | `int`                 | passed | Checkpoints whose anchors were checked                                   |
 | `$stream`      | `?string`             | passed | Their stream, null when they are of several                              |
-| `$failureCode` | `string`              | failed | `anchor_invalid`                                                         |
+| `$failureCode` | `string`              | failed | `anchor_invalid`, or from v1.20 `anchor_without_checkpoint` and `anchor_index_unreadable` |
 | `$failures`    | `list<AnchorFailure>` | failed | One for each anchor: `$checkpointId`, `$provider` and `$stream`. `$provider` is null when the checkpoint has no anchor |
 
 `chronicle:anchor:verify` checks every anchor and lists all that failed in one event. `chronicle:verify --anchors` and `AnchorVerifier` stop at the first one.
