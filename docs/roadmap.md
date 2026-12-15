@@ -7,13 +7,19 @@ description: What's planned for Laravel Chronicle - now, next and later - and ho
 
 What's planned for Chronicle, in three horizons. Live status for every item is on the [Roadmap board](https://github.com/orgs/laravel-chronicle/projects/3/views/6). To push something up or suggest something new, reply in the [roadmap discussion](https://github.com/laravel-chronicle/core/discussions/104). A real use case moves an item up.
 
-_Last updated: 14 December 2026._
+_Last updated: 15 December 2026._
 
 ## Principles
 
 - **Verification stays free.** Integrity, verification and security fixes are always in core, under the MIT license.
 - **Core stays lean.** Features that need a third-party SDK or are used once live in their own packages.
 - **Built on request.** Adapters for more clouds are built when someone needs them.
+
+## Shipped in anchor-s3 1.2.0 (15 December 2026)
+
+| Item | What it gives you |
+|---|---|
+| **[S3 bucket in the doctor](./anchor-s3.md#doctor)** ([anchor-s3#4](https://github.com/laravel-chronicle/anchor-s3/issues/4)) | `chronicle:doctor` checks that each anchor bucket can be reached, has versioning and Object Lock on, and that anchor versions can be listed, and reports the retention it locks anchors with |
 
 ## Shipped in core 1.19 and kms-aws 1.3.0 (14 December 2026)
 
@@ -36,7 +42,6 @@ _Last updated: 14 December 2026._
 
 | Item | What it gives you |
 |---|---|
-| **Doctor check for S3 anchoring** ([anchor-s3#4](https://github.com/laravel-chronicle/anchor-s3/issues/4)) | `chronicle:doctor` also checks the S3 bucket and its IAM setup |
 | **[Import from `spatie/laravel-activitylog`](https://github.com/laravel-chronicle/core/issues/275)** | A separate package that moves existing activity log history into Chronicle |
 
 ## Next (January - March 2027)
