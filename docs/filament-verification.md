@@ -86,17 +86,20 @@ To populate any of this, core anchoring must be configured - RFC 3161 TSA or the
 
 Since the plugin's v1.2, the panel surfaces signing-key rotation - which key signed each entry, drawn from its [checkpoint](./checkpoints.md). This is **display-only**: signature verification already happens inside chain/entry verification (the verifiers resolve each checkpoint's key through core's `KeyRing`), so these surfaces read key metadata only and never sign or verify. Toggle them with `->signingKeys(true|false)` (default on).
 
-The entry table gains a **Signing key** column - the entry's `checkpoint.key_id` as a state-coloured badge with the algorithm, and an *Unsigned* placeholder when the entry has no checkpoint. A matching filter lists the configured keys (labelled `algorithm:keyId`, the active one marked `(active)`) and narrows by key. The column reads the already eager-loaded checkpoint, so there's no per-row query.
+The entry table gains a **Signing key** column - the entry's `checkpoint.key_id` as a state-coloured badge with the algorithm, and an *Unsigned* placeholder when the entry has no checkpoint. A matching filter lists the configured keys (labelled `algorithm:keyId`, the active one marked `(active)`, one that cannot be used `(unusable)`) and narrows by key. The column reads the already eager-loaded checkpoint, so there's no per-row query.
 
-Each key reads as one of three states:
+Each key reads as one of four states:
 
 | State    | Meaning                                                                        |
 |----------|--------------------------------------------------------------------------------|
 | Active   | Signed by the key core is currently signing new checkpoints with               |
 | Retired  | Signed by an earlier key - still kept in the ring to verify historical entries |
 | Unsigned | The entry has no checkpoint yet                                                |
+| Unusable | Signed by a key whose config cannot be loaded, such as an empty `public_key` or no `algorithm`: what it signed cannot be checked (plugin v1.7) |
 
-The entry detail view badges the same Active/Retired state beside the key id (with a note that retired keys still verify historical artifacts), and a `SigningKeyRingWidget` on the list page summarises the ring: the active key, its size, the number of retired keys, and the active key's checkpoint coverage. See core's [Signing & Keys](./signing-and-keys.md) and [key rotation](./signing-and-keys.md#key-rotation) for how the ring is configured and rotated.
+The entry detail view badges the same state beside the key id (with a note that retired keys still verify historical artifacts, or why an unusable one cannot), and a `SigningKeyRingWidget` on the list page summarises the ring: the active key, its size, the number of retired keys, the keys that cannot be used, and the active key's checkpoint coverage.
+
+Since the plugin's v1.7, a key that cannot be loaded no longer stops the list, the entry page or the widget from rendering: it shows as *Unusable*, red, with the reason core gives, and the other keys still show. Fix its config in `chronicle.signing.keys`. A key that loads but fails only when it verifies, such as an ECDSA PEM openssl cannot read, shows as usual; verification then fails with "Signature could not be checked" and the reason. See core's [Signing & Keys](./signing-and-keys.md) and [key rotation](./signing-and-keys.md#key-rotation) for how the ring is configured and rotated.
 
 ## Crypto-shredding & GDPR erasure
 
