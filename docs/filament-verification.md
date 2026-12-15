@@ -51,6 +51,8 @@ A ledger without named streams looks as before.
 
 Run `php artisan queue:restart` after you update the plugin, so that no worker keeps the old version.
 
+After you update core to 1.18, run its migrations ([Upgrading to 1.18](./upgrade-guide.md#upgrading-to-118)). Until they have run, **Verify entry**, **Verify segment**, **Verify chain**, **Export ledger** and **Compliance report** stop with "Core's migrations have not run", and the health widget says to run `php artisan chronicle:install --migrate`. Core itself refuses to verify, export or report in that state.
+
 :::warning Update the plugin together with core
 Version 1.5 and older check only the `default` stream, whichever rows you select. With named streams, a passed check there says nothing about the others. Use v1.6, or `php artisan chronicle:verify --all-streams`.
 :::
