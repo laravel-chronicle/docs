@@ -125,7 +125,7 @@ The time window ties each anchor to its checkpoint's date: an anchor only counts
 With Chronicle 1.20 and anchor-s3 1.2, Chronicle checks this provider from the bucket, not from its anchor rows:
 
 - For each checkpoint, `chronicle:verify --anchors` looks up `<prefix>/<checkpoint id>.digest` and runs the checks above on it. A row set to `failed` or deleted changes nothing. A key with no version means the checkpoint was never anchored to S3, for example while S3 was down; Object Lock keeps every version, so that can't be faked ([GHSA-r6xh-rq3p-q94f](https://github.com/laravel-chronicle/core/security/advisories/GHSA-r6xh-rq3p-q94f)).
-- It also lists every anchor under the prefix, and fails with `anchor_without_checkpoint` on one whose checkpoint is gone. Chronicle never deletes checkpoints, so that means one was deleted outside it ([GHSA-r247-2phq-4cgj](https://github.com/laravel-chronicle/core/security/advisories/GHSA-r247-2phq-4cgj)).
+- It also lists every anchor under the prefix, and fails with `anchor_without_checkpoint` on one whose checkpoint is gone. Chronicle never deletes checkpoints, so that means one was deleted outside it.
 
 So:
 
