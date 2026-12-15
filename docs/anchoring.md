@@ -42,12 +42,19 @@ A provider implements `name()`, `anchor()`, and `verify()`, and is resolved from
             'provider' => \Chronicle\Anchoring\Rfc3161TimestampAnchor::class,
             'tsa_url' => env('CHRONICLE_TSA_URL'),
             'tsa_certificate' => env('CHRONICLE_TSA_CERTIFICATE'), // path to the TSA CA PEM
+            'max_delay_days' => 7, // optional (default 7)
         ],
     ],
 ],
 ```
 
 Verifying a token needs the `openssl` CLI; creating one needs only HTTP access to the TSA.
+
+A TSA timestamps whatever it is sent, so `verify()` also checks when the token was issued: its time, signed by the TSA, must be between 15 minutes before the checkpoint's `created_at` and `max_delay_days` (default 7) after it. Without that, someone who rewrites the ledger and re-signs it could get fresh tokens for the new digests. Before Chronicle 1.20 the time was not checked ([GHSA-hgxr-g4mm-6q99](https://github.com/laravel-chronicle/core/security/advisories/GHSA-hgxr-g4mm-6q99)).
+
+`anchor()` refuses a checkpoint older than `max_delay_days`, because its token would never verify. The anchor row then stays `failed`. If anchoring was down longer than the window, raise `max_delay_days` and run `chronicle:anchor:retry` again.
+
+Unlike an S3 Object Lock anchor, a token is not kept outside the database. A rewrite that also moves each checkpoint's `created_at` to the time of the rewrite still gets tokens that pass. The time check makes a rewritten history look recently made; it can't show that an older one existed.
 
 ### S3 Object Lock anchor (adapter)
 
@@ -78,6 +85,8 @@ See the dedicated [S3 Object Lock Adapter](./anchor-s3.md) page for bucket setup
 | `chronicle:verify --anchors`                    | Verify external anchors for the checkpoints in scope (composes with `--checkpoints-only` and the incremental modes) |
 
 A checkpoint with no valid anchor is reported as `anchor_invalid` - never silently passed.
+
+A provider that keeps its own record outside the database (an `IndexedAnchorProvider`, such as the S3 Object Lock adapter from 1.2) is checked from that record by checkpoint id, and its anchor rows are not looked at. `chronicle:verify --anchors` also lists that record, and fails with `anchor_without_checkpoint` on an anchor whose checkpoint is gone, or with `anchor_index_unreadable` when it can't be listed. Checkpoints known to be gone, such as after a database restore, go in the provider's `missing_checkpoints` config. Providers whose proof is stored in the database, such as RFC 3161, are checked from their `anchored` rows.
 
 ## See also
 
