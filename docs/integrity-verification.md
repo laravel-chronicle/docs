@@ -88,7 +88,7 @@ Checking a single entry with `--entry` records nothing.
 
 After a failure, `--resume` verifies the whole stream again until that passes. A failure is therefore never hidden by a later run that skipped the damaged part.
 
-A [pruned](./pruning.md#verify-a-pruned-ledger) stream can no longer pass from its start. There `--resume` verifies what is left, from the entry after the oldest one, and so does `IntegrityVerifier::verifyRetained()` from code.
+A [pruned](./pruning.md#verify-a-pruned-ledger) stream can no longer pass from its start. There `--resume` verifies what is left, from the entry after the oldest one, and so does `IntegrityVerifier::verifyRetained()` from code. With only the oldest entry left, `verifyRetained()` fails with `nothing_bound` (v1.21): nothing the chain binds can be verified until the next entry is recorded.
 
 ## Why this differs from export verification
 

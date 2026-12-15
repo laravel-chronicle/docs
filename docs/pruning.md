@@ -112,7 +112,7 @@ $result->isValid();
 $result->fromSequence(); // the first entry the chain binds
 ```
 
-The result covers the entries after the oldest one left: nothing ties that one, or an entry kept by a legal hold in front of the gap, to the chain, so only their own hash is checked. It fails when nothing after the oldest entry is left. On a stream that was not pruned it is `verify()`. Use `verify()` where the whole stream has to be there. New in v1.18.
+The result covers the entries after the oldest one left: nothing ties that one, or an entry kept by a legal hold in front of the gap, to the chain, so only their own hash is checked. When nothing after the oldest entry is left, as on a quiet stream pruned to its checkpoint head, it fails with `nothing_bound` at that entry (v1.21; before, `chain_hash_mismatch`). That is not a mismatch: nothing the chain binds can be verified until the next entry is recorded. On a stream that was not pruned it is `verify()`. Use `verify()` where the whole stream has to be there. New in v1.18.
 
 ## See also
 
