@@ -50,11 +50,11 @@ A provider implements `name()`, `anchor()`, and `verify()`, and is resolved from
 
 Verifying a token needs the `openssl` CLI; creating one needs only HTTP access to the TSA.
 
-A TSA timestamps whatever it is sent, so `verify()` also checks when the token was issued: its time, signed by the TSA, must be between 5 minutes before the checkpoint's `created_at` and `max_delay_days` (default 7) after it. Without that, someone who rewrites the ledger and re-signs it could get fresh tokens for the new digests. Before Chronicle 1.20 the time was not checked ([GHSA-hgxr-g4mm-6q99](https://github.com/laravel-chronicle/core/security/advisories/GHSA-hgxr-g4mm-6q99)).
+A TSA timestamps whatever it is sent, so `verify()` also checks when the token was issued: its time, signed by the TSA, must be between 15 minutes before the checkpoint's `created_at` and `max_delay_days` (default 7) after it. Without that, someone who rewrites the ledger and re-signs it could get fresh tokens for the new digests. Before Chronicle 1.20 the time was not checked ([GHSA-hgxr-g4mm-6q99](https://github.com/laravel-chronicle/core/security/advisories/GHSA-hgxr-g4mm-6q99)).
 
-A token issued after the window doesn't verify, also when `chronicle:anchor:retry` got it after a long outage. Set `max_delay_days` above the longest time anchoring may be down, and no higher.
+`anchor()` refuses a checkpoint older than `max_delay_days`, because its token would never verify. The anchor row then stays `failed`. If anchoring was down longer than the window, raise `max_delay_days` and run `chronicle:anchor:retry` again.
 
-Unlike an S3 Object Lock anchor, a token is not kept outside the database. A rewrite that also moves each checkpoint's `created_at` to the time of the rewrite still gets tokens that pass. The time check makes a rewritten history look recently made; it can't show that an older one existed. For that, anchor to S3 Object Lock as well.
+Unlike an S3 Object Lock anchor, a token is not kept outside the database. A rewrite that also moves each checkpoint's `created_at` to the time of the rewrite still gets tokens that pass. The time check makes a rewritten history look recently made; it can't show that an older one existed.
 
 ### S3 Object Lock anchor (adapter)
 

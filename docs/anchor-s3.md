@@ -112,15 +112,17 @@ Grant **no** `s3:DeleteObject*` - anchors are write-once by design.
 - `verify()` -> `ListObjectVersions` of the checkpoint's key, then `GetObject` of each version. It passes only if:
   - the receipt names the configured bucket and the checkpoint's own key, `<prefix>/<checkpoint id>.digest`,
   - every version of that key holds the recomputed digest under a lock, and the receipt names one of them, with a matching ETag,
-  - the first version was written no earlier than 5 minutes before the checkpoint's `created_at`, and no later than `max_delay_days` (default 7) after it.
+  - the first version was written no earlier than 15 minutes before the checkpoint's `created_at` (S3 takes requests from clocks up to 15 minutes off), and no later than `max_delay_days` (default 7) after it.
 
 Object Lock keeps every version of a key, but it doesn't stop new ones. Someone who rewrites the ledger, re-signs it and can write to the bucket could add a version holding the new digest and point the anchor at it. The first version still holds the original digest, so the anchor fails. Before anchor-s3 1.2.0 only the version named in the receipt was checked ([GHSA-qw6r-rhgq-5g5v](https://github.com/laravel-chronicle/anchor-s3/security/advisories/GHSA-qw6r-rhgq-5g5v)).
 
-The time window covers the other way in: checkpoints deleted and made again under new ids, then anchored. An anchor written after the window doesn't verify, also when `chronicle:anchor:retry` wrote it after a long outage. Set `max_delay_days` above the longest time anchoring may be down, and no higher: checkpoints younger than the window can still be replaced that way.
+The time window ties each anchor to its checkpoint's date: an anchor only counts if it was written within `max_delay_days` of the checkpoint's `created_at`.
+
+`anchor()` refuses a checkpoint older than `max_delay_days`, because the anchor would be locked and never verify. The anchor row then stays `failed`. If anchoring was down longer than the window, raise `max_delay_days` and run `chronicle:anchor:retry` again.
 
 Keep `bucket` and `prefix` as they are. Anchors are verified against the current ones, so anchors written under an old bucket or prefix no longer verify.
 
-Unlike the core RFC 3161 anchor, `verify()` makes **one S3 list call and one read per version**, usually one - it is *not* offline. That is the deliberate trade for an independent, account-isolated trust domain. A checkpoint whose object no longer attests its current digest is reported as `anchor_invalid`, never silently passed.
+Unlike the core RFC 3161 anchor, `verify()` makes **one S3 list call and one read of the first 65 bytes per version**, usually one - it is *not* offline. That is the deliberate trade for an independent, account-isolated trust domain. A checkpoint whose object no longer attests its current digest is reported as `anchor_invalid`, never silently passed.
 
 ## Verifying
 
