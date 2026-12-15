@@ -18,7 +18,7 @@ See [External Anchoring](./anchoring.md#the-anchored-value) for what the digest 
 composer require laravel-chronicle/anchor-s3
 ```
 
-The package auto-registers `AnchorS3ServiceProvider`, which binds a default `Aws\S3\S3Client` from `AWS_DEFAULT_REGION` and standard AWS credentials. Its own config (`chronicle-anchor-s3.php`) shapes that client; bucket, mode, and retention come from the provider entry below. Every key has a default:
+The package auto-registers `AnchorS3ServiceProvider`. Each provider gets its own `Aws\S3\S3Client`, from `AWS_DEFAULT_REGION` and standard AWS credentials. The package's own config (`chronicle-anchor-s3.php`) shapes the defaults of that client; bucket, mode, retention and the provider's `client` options come from the provider entry below. Every key has a default:
 
 | Key | Env var | Default |
 |---|---|---|
@@ -32,7 +32,9 @@ About the timeouts:
 - The SDK retries a failed call, so one call can take a few times the timeout.
 - Decimals are fine. `0` turns a timeout off. An empty value means the default. Anything else, a negative number included, stops the client from being built, and `chronicle:doctor` names the setting.
 
-Credentials never come from this config: they follow the standard AWS credential chain. For anything else, re-bind `Aws\S3\S3Client` in your `AppServiceProvider`.
+Credentials never come from this config: they follow the standard AWS credential chain, unless the provider's `client` options set them.
+
+From anchor-s3 1.2.0, the package does not bind `Aws\S3\S3Client` for your application: other code that resolves it doesn't get the anchor's client, and an `S3Client` your application or another package binds is not used for anchors. Before 1.2.0 it did, and re-binding `Aws\S3\S3Client` was the way to configure the anchor's client. From 1.2.0, move those options to the provider's `client` setting, or bind `Chronicle\AnchorS3\S3ClientFactory` to a subclass whose `make()` returns your client.
 
 ## Choosing a retention mode
 
@@ -77,12 +79,15 @@ Enable anchoring and register the provider in `config/chronicle.php`:
             'prefix'      => 'chronicle/anchors', // optional (default 'chronicle/anchors')
             'mode'        => 'GOVERNANCE',         // or 'COMPLIANCE'; unset means GOVERNANCE
             'retain_days' => env('CHRONICLE_S3_ANCHOR_RETAIN_DAYS', 3650), // optional (default 3650)
+            'client'      => ['region' => 'eu-central-1'], // optional: any Aws\S3\S3Client option (1.2.0+)
         ],
     ],
 ],
 ```
 
 `retain_days` takes an int or a string of digits, so a value from `env()` works (anchor-s3 1.2.0 or later; before, a string fell back to 3650 days). Anything else, such as `0` or `36.5`, means the default.
+
+`client` takes any `Aws\S3\S3Client` constructor option, over the defaults: `region` for a bucket in another region than `AWS_DEFAULT_REGION`, `credentials` for an account of its own, `endpoint` for an S3-compatible store, or `http` timeouts (anchor-s3 1.2.0 or later). Providers with the same plain options share a client.
 
 New checkpoints are then anchored automatically on the queue, or on demand with `chronicle:checkpoint --anchor`. Retry outstanding anchors with `chronicle:anchor:retry`.
 
