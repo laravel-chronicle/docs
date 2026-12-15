@@ -57,7 +57,7 @@ The separate package `laravel-chronicle/anchor-s3` writes the digest to a versio
 's3-object-lock' => [
     'provider' => \Chronicle\AnchorS3\S3ObjectLockAnchor::class,
     'bucket' => env('CHRONICLE_S3_ANCHOR_BUCKET'),
-    'mode' => 'COMPLIANCE', // or 'GOVERNANCE'
+    'mode' => 'GOVERNANCE', // or 'COMPLIANCE'; unset means GOVERNANCE
     'retain_days' => 3650,
 ],
 ```
