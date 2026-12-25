@@ -94,7 +94,7 @@ Used by `chronicle:prune`. Controls how old entries are retained.
 | `default_retention_days` | `null` (disabled) | Entries older than this many days are eligible for pruning                |
 | `respect_checkpoints`    | `true`            | Entries anchored to a checkpoint are protected unless `--force` is passed |
 
-Set `default_retention_days` to `null` to disable time-based pruning entirely.
+Set `default_retention_days` to `null` to disable time-based pruning entirely. Any other value must be a whole number of days from 1 to 36500, or `chronicle:prune` stops with an error.
 
 ## `tables.entries`
 

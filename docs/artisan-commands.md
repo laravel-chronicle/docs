@@ -183,8 +183,8 @@ Deletes old entries by retention policy. Entries anchored to a checkpoint are pr
 
 | Option            | Description                                                                     |
 |-------------------|---------------------------------------------------------------------------------|
-| `--older-than=N`  | Delete entries older than N days                                                |
-| `--before=Y-m-d`  | Delete entries created before the given date (ISO 8601 accepted)                |
+| `--older-than=N`  | Delete entries older than N days, from 1 to 36500                               |
+| `--before=Y-m-d`  | Delete entries created before the start of the given date                       |
 | `--stream=<name>` | Prune this [stream](./streams.md) only. By default all are pruned. New in v1.18 |
 | `--dry-run`       | Preview what would be deleted without deleting                                  |
 | `--force`         | Delete even checkpoint-anchored entries                                         |
